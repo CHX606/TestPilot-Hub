@@ -1,0 +1,16 @@
+[project]
+name = "testpilot-hub"
+version = "0.1.0"
+description = "Enterprise Multi-User QA Agent Platform (Knowledge & Eval Hub + Test Execution & Self-Healing Hub)"
+requires-python = ">=3.12,<3.14"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+addopts = "-ra"
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+markers = [
+    "live_infra: 需要本地 OpenSearch / Redis 容器的集成测试",
+    "live_model: 需要真实模型 API 的集成测试",
+]

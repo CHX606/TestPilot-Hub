@@ -1,0 +1,76 @@
+{
+  "defects": [
+    {
+      "bug_id": "BUG-102",
+      "title": "并发双击导入按钮或相同 Idempotency-Key 重放导致共享表格数据翻倍入库",
+      "module": "共享数据表导入导出",
+      "severity": "P0",
+      "root_cause_category": "concurrency_idempotency",
+      "http_method": "POST",
+      "endpoint_path": "/api/v1/sheets/import",
+      "symptom": "前端弱网重试或两个协程携带相同 Idempotency-Key 同时提交 50 行明细，数据库实际写入 100 行重复记录。",
+      "root_cause": "先查后插（SELECT 再 INSERT）未加分布式锁或唯一索引，并发协程同时通过幂等检查窗口。",
+      "regression_checkpoints": [
+        "并发发起多个携带同一 Idempotency-Key 的 POST /api/v1/sheets/import 请求，断言最终只生成一张表且明细行不翻倍",
+        "缺失 Idempotency-Key 请求头时必须返回 HTTP 400 MISSING_IDEMPOTENCY_KEY",
+        "相同 Idempotency-Key 但修改 rows 内容再次请求必须返回 HTTP 422 IDEMPOTENCY_PAYLOAD_MISMATCH"
+      ]
+    },
+    {
+      "bug_id": "BUG-106",
+      "title": "多人同时编辑同一文档未校验 expected_version 导致后提交者静默覆盖他人改动",
+      "module": "团队文档管理",
+      "severity": "P1",
+      "root_cause_category": "concurrency_idempotency",
+      "http_method": "PATCH",
+      "endpoint_path": "/api/v1/documents/{doc_id}",
+      "symptom": "member_a 与 admin 同时基于 version=1 编辑文档，后保存者直接覆盖前保存者正文而未提示冲突。",
+      "root_cause": "UPDATE 语句未附带 WHERE version = expected_version 乐观锁 CAS 条件。",
+      "regression_checkpoints": [
+        "连续两次携带旧 expected_version=1 调用 PATCH /api/v1/documents/{doc_id}，第二次必须返回 HTTP 409 VERSION_CONFLICT"
+      ]
+    },
+    {
+      "bug_id": "BUG-108",
+      "title": "已归档 archived 文档仍允许 PATCH 修改内容且可违规回退到 draft 状态",
+      "module": "团队文档管理",
+      "severity": "P2",
+      "root_cause_category": "state_machine",
+      "http_method": "POST",
+      "endpoint_path": "/api/v1/documents/{doc_id}/publish",
+      "symptom": "归档锁定后的合规文档仍能被编辑篡改。",
+      "root_cause": "状态流转函数缺少终态锁定校验。",
+      "regression_checkpoints": [
+        "文档流转为 archived 后调用 PATCH /api/v1/documents/{doc_id} 必须返回 HTTP 409 INVALID_STATE_TRANSITION"
+      ]
+    },
+    {
+      "bug_id": "BUG-114",
+      "title": "Web 端 V2 视觉改版调整按钮文案导致 Playwright 旧定位器报错被误判为服务端故障",
+      "module": "Web 协作工作台",
+      "severity": "P2",
+      "root_cause_category": "ui_locator_drift",
+      "http_method": "GET",
+      "endpoint_path": "/app",
+      "symptom": "前端开启 UI_REFACTOR_V2 后，「新建团队文档」改为「创建协作空间文档」，UI 回归脚本 TimeoutError 阻塞发版。",
+      "root_cause": "前端非破坏性文案改版引起角色定位器名称变化，属于测试脚本陈旧而非后端业务 Bug。",
+      "regression_checkpoints": [
+        "UI 脚本失败时先采集页面无障碍树快照并核对后端健康状态；确认属 UI_REFACTOR_V2 文案调整时走 AI 自愈生成最小定位器 Diff 并在沙箱重跑验证通过"
+      ]
+    },
+    {
+      "bug_id": "BUG-115",
+      "title": "多人并发运行自动化回归争抢同一 admin 测试账号导致互相覆盖会话状态与全局开关污染",
+      "module": "测试执行环境",
+      "severity": "P1",
+      "root_cause_category": "data_pollution",
+      "http_method": "PUT",
+      "endpoint_path": "/api/v1/admin/system-flags",
+      "symptom": "两个 CI 任务同时借用 admin_01 账号且一个任务开启了只读维护开关，导致另一任务的正常创建文档用例成片 403 误报。",
+      "root_cause": "缺少 Redis 分布式租约锁账号池与修改全局配置的排他队列及 tp_run_ 前缀自动清理。",
+      "regression_checkpoints": [
+        "测试账号借用必须经由 Redis Lua 原子租约锁，且修改 system-flags 的用例必须标记 exclusive_env=true 并在 finally 恢复默认配置"
+      ]
+    }
+  ]
+}

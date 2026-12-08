@@ -1,0 +1,500 @@
+openapi: 3.0.3
+info:
+  title: Enterprise Collaborative Workspace & Sheet API
+  version: 1.0.0
+  description: 企业协作表格与团队文档中心标准接口契约（供 TestPilot Hub 测试生成与证据校验使用）
+security:
+  - bearerAuth: []
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: Token
+  schemas:
+    LoginRequest:
+      type: object
+      required: [username, password]
+      properties:
+        username:
+          type: string
+          minLength: 3
+          maxLength: 64
+          description: 登录账号名（如 admin_01 / member_a_01 / member_b_01 / readonly_guest_01）
+        password:
+          type: string
+          minLength: 6
+          maxLength: 128
+          description: 登录密码
+    DocumentCreateRequest:
+      type: object
+      required: [title, content, visibility]
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 120
+          description: 文档标题，测试运行建议包含 tp_run_ 前缀
+        content:
+          type: string
+          minLength: 1
+          maxLength: 20000
+          description: 文档正文内容
+        visibility:
+          type: string
+          enum: [public, team, confidential]
+          default: team
+          description: 可见范围；confidential 仅创建者与 admin 可读写
+        run_tag:
+          type: string
+          maxLength: 64
+          description: 自动化测试数据隔离标签（如 tp_run_xxx）
+    DocumentPatchRequest:
+      type: object
+      required: [expected_version]
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 120
+        content:
+          type: string
+          minLength: 1
+          maxLength: 20000
+        expected_version:
+          type: integer
+          minimum: 1
+          description: 乐观锁 CAS 版本号，与服务端不一致时返回 409 VERSION_CONFLICT
+    SheetRowItem:
+      type: object
+      required: [item_name, amount]
+      properties:
+        item_name:
+          type: string
+          minLength: 1
+          maxLength: 100
+          description: 明细项名称，禁止以 = + - @ 开头防止 CSV 公式注入
+        amount:
+          type: number
+          minimum: 0
+          maximum: 10000000
+          description: 金额数值，必须非负且不超过 10000000
+        contact_phone:
+          type: string
+          maxLength: 20
+          description: 联系人手机号，非所有者导出时脱敏
+    SheetImportRequest:
+      type: object
+      required: [sheet_name, rows]
+      properties:
+        sheet_name:
+          type: string
+          minLength: 1
+          maxLength: 120
+          description: 导入数据表名称
+        rows:
+          type: array
+          items:
+            $ref: '#/components/schemas/SheetRowItem'
+          description: 导入明细数组，单次允许 1..500 行，超过 500 行返回 413
+        run_tag:
+          type: string
+          maxLength: 64
+          description: 测试数据隔离标签
+    ShareCreateRequest:
+      type: object
+      required: [doc_id, expires_in_hours]
+      properties:
+        doc_id:
+          type: string
+          description: 目标已发布（published）且非 confidential 文档 ID
+        expires_in_hours:
+          type: integer
+          minimum: 1
+          maximum: 168
+          description: 有效小时数（1~168）
+        max_views:
+          type: integer
+          minimum: 1
+          maximum: 1000
+          default: 50
+          description: 最大允许访问次数
+    CommentCreateRequest:
+      type: object
+      required: [body]
+      properties:
+        body:
+          type: string
+          minLength: 1
+          maxLength: 500
+          description: 评论正文，服务端执行 XSS 转义校验
+    BatchDeleteRequest:
+      type: object
+      required: [doc_ids]
+      properties:
+        doc_ids:
+          type: array
+          items:
+            type: string
+          description: 待原子批量删除的文档 ID 列表（1..50 个）
+    SystemFlagsRequest:
+      type: object
+      required: [maintenance_readonly]
+      properties:
+        maintenance_readonly:
+          type: boolean
+          description: 全局只读维护开关（修改此开关的测试须走排他串行队列）
+        max_import_rows:
+          type: integer
+          minimum: 10
+          maximum: 2000
+          default: 500
+paths:
+  /api/v1/auth/login:
+    post:
+      tags: [认证与会话]
+      operationId: loginUser
+      summary: 账号密码登录获取 Bearer 访问令牌
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: 登录成功，返回 access_token、role、department 与 expires_in
+        '401':
+          description: 用户名或密码错误
+          x-error-codes: [AUTH_INVALID_CREDENTIALS]
+        '422':
+          description: 字段缺失或长度不合法
+  /api/v1/auth/me:
+    get:
+      tags: [认证与会话]
+      operationId: getCurrentUser
+      summary: 查询当前 Bearer 令牌对应的用户身份与角色权限
+      x-roles: [admin, member_a, member_b, readonly_guest]
+      responses:
+        '200':
+          description: 返回当前用户 user_id、username、role、department
+        '401':
+          description: 未携带 Bearer 令牌、令牌伪造或已过期
+          x-error-codes: [AUTH_TOKEN_INVALID, AUTH_TOKEN_EXPIRED]
+  /api/v1/documents:
+    post:
+      tags: [团队文档管理]
+      operationId: createDocument
+      summary: 新建团队文档（初始状态为 draft，version=1）
+      x-roles: [admin, member_a, member_b]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DocumentCreateRequest'
+      responses:
+        '201':
+          description: 创建成功，返回 doc_id、owner_id、visibility、status=draft、version=1
+        '401':
+          description: 未认证
+        '403':
+          description: readonly_guest 只读访客禁止创建文档，或系统处于只读维护模式
+          x-error-codes: [ROLE_READ_ONLY, SYSTEM_MAINTENANCE_READONLY]
+        '422':
+          description: 标题为空、超长或 visibility 不在枚举范围
+        '429':
+          description: 超出团队文档数量配额上限
+          x-error-codes: [QUOTA_EXCEEDED]
+    get:
+      tags: [团队文档管理]
+      operationId: listDocuments
+      summary: 按当前登录身份可见范围查询文档列表（自动过滤他人 confidential 文档）
+      x-roles: [admin, member_a, member_b, readonly_guest]
+      parameters:
+        - name: visibility
+          in: query
+          required: false
+          schema:
+            type: string
+          description: 按可见性筛选
+        - name: run_tag
+          in: query
+          required: false
+          schema:
+            type: string
+          description: 按测试运行前缀筛选
+      responses:
+        '200':
+          description: 返回当前用户有权限查看的未删除文档数组
+        '401':
+          description: 未认证
+  /api/v1/documents/{doc_id}:
+    get:
+      tags: [团队文档管理]
+      operationId: getDocumentById
+      summary: 读取单篇文档详情（强制校验 confidential 归属防水平/垂直 IDOR 越权）
+      x-roles: [admin, member_a, member_b, readonly_guest]
+      parameters:
+        - name: doc_id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: 文档唯一 ID
+      responses:
+        '200':
+          description: 返回文档完整内容、owner_id、visibility、status 与当前 version
+        '401':
+          description: 未认证
+        '403':
+          description: 访问他人 confidential 机密文档或跨部门 team 文档被拒绝
+          x-error-codes: [DOC_FORBIDDEN_IDOR]
+        '404':
+          description: 文档不存在或已被软删除
+          x-error-codes: [DOC_NOT_FOUND]
+    patch:
+      tags: [团队文档管理]
+      operationId: updateDocument
+      summary: 更新文档标题或正文（校验写权限、archived 状态与 expected_version 乐观锁）
+      x-roles: [admin, member_a, member_b]
+      parameters:
+        - name: doc_id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DocumentPatchRequest'
+      responses:
+        '200':
+          description: 更新成功，version 自增 1
+        '403':
+          description: 非所有者修改他人 confidential 文档或 readonly_guest 越权修改
+          x-error-codes: [DOC_FORBIDDEN_IDOR, ROLE_READ_ONLY]
+        '404':
+          description: 文档不存在或已删除
+        '409':
+          description: expected_version 乐观锁冲突或文档已处于 archived 归档锁定态
+          x-error-codes: [VERSION_CONFLICT, INVALID_STATE_TRANSITION]
+    delete:
+      tags: [团队文档管理]
+      operationId: deleteDocument
+      summary: 逻辑软删除指定文档（仅所有者或 admin 可删除）
+      x-roles: [admin, member_a, member_b]
+      parameters:
+        - name: doc_id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: 软删除成功，后续查询返回 404
+        '403':
+          description: 非所有者或只读角色无权删除
+          x-error-codes: [DOC_FORBIDDEN_IDOR, ROLE_READ_ONLY]
+        '404':
+          description: 文档不存在或已删除
+  /api/v1/documents/{doc_id}/publish:
+    post:
+      tags: [团队文档管理]
+      operationId: publishDocument
+      summary: 将文档状态从 draft 发布为 published，或归档为 archived
+      x-roles: [admin, member_a, member_b]
+      parameters:
+        - name: doc_id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: target_status
+          in: query
+          required: false
+          schema:
+            type: string
+          description: 目标状态（published 或 archived，默认 published）
+      responses:
+        '200':
+          description: 状态流转成功
+        '403':
+          description: 无写权限
+        '409':
+          description: 非法状态迁移（例如从 archived 回退到 draft）
+          x-error-codes: [INVALID_STATE_TRANSITION]
+  /api/v1/documents/batch-delete:
+    post:
+      tags: [团队文档管理]
+      operationId: batchDeleteDocuments
+      summary: 原子批量软删除多篇文档（任一文档无权限时整批回滚）
+      x-roles: [admin, member_a, member_b]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BatchDeleteRequest'
+      responses:
+        '200':
+          description: 全部删除成功，返回 deleted_count
+        '403':
+          description: 列表中包含无权删除的他人文档，整批事务回滚
+          x-error-codes: [BATCH_FORBIDDEN_ROLLBACK]
+        '404':
+          description: 列表中存在无效或已删除文档，整批事务回滚
+  /api/v1/documents/{doc_id}/comments:
+    post:
+      tags: [协作评论与分享]
+      operationId: addDocumentComment
+      summary: 对可见文档发表评论批注（防 XSS 清洗，禁止 readonly_guest）
+      x-roles: [admin, member_a, member_b]
+      parameters:
+        - name: doc_id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CommentCreateRequest'
+      responses:
+        '201':
+          description: 评论创建成功，已执行 HTML 安全转义
+        '403':
+          description: readonly_guest 禁止评论或无权访问目标文档
+          x-error-codes: [ROLE_READ_ONLY, DOC_FORBIDDEN_IDOR]
+        '422':
+          description: 评论为空、超过 500 字符或含高危脚本载荷
+          x-error-codes: [COMMENT_XSS_BLOCKED]
+  /api/v1/sheets/import:
+    post:
+      tags: [共享数据表导入导出]
+      operationId: importSheetRows
+      summary: 批量导入共享数据表明细（强制 Idempotency-Key 幂等、500 行上限与防公式注入）
+      x-roles: [admin, member_a, member_b]
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+          description: 8~64 位请求幂等键，防止弱网重试或并发点击产生重复入库
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SheetImportRequest'
+      responses:
+        '201':
+          description: 导入成功（或命中相同负载幂等重放），返回 sheet_id、imported_rows、idempotent_replayed
+        '400':
+          description: 缺少必填请求头 Idempotency-Key
+          x-error-codes: [MISSING_IDEMPOTENCY_KEY]
+        '403':
+          description: readonly_guest 无导入权限
+          x-error-codes: [ROLE_READ_ONLY]
+        '409':
+          description: 相同 Idempotency-Key 正在并发执行中
+          x-error-codes: [DUPLICATE_IN_FLIGHT]
+        '413':
+          description: 单次导入超过最大行数限制（默认 500 行）
+          x-error-codes: [IMPORT_ROW_LIMIT_EXCEEDED]
+        '422':
+          description: 金额负数、空表格、公式注入（=+-@开头）或相同幂等键篡改负载
+          x-error-codes: [INVALID_CSV_SCHEMA, CSV_FORMULA_INJECTION, IDEMPOTENCY_PAYLOAD_MISMATCH]
+  /api/v1/sheets/{sheet_id}/export:
+    get:
+      tags: [共享数据表导入导出]
+      operationId: exportSheetRows
+      summary: 导出指定数据表明细（非所有者或访客自动脱敏手机号）
+      x-roles: [admin, member_a, member_b, readonly_guest]
+      parameters:
+        - name: sheet_id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: 数据表 ID
+      responses:
+        '200':
+          description: 返回数据表明细数组及 masked 脱敏标记
+        '404':
+          description: 数据表不存在
+  /api/v1/shares:
+    post:
+      tags: [协作评论与分享]
+      operationId: createShareLink
+      summary: 为已发布非机密文档创建带过期时间与次数上限的分享令牌
+      x-roles: [admin, member_a, member_b]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ShareCreateRequest'
+      responses:
+        '201':
+          description: 创建分享成功，返回 share_token、expires_at、max_views
+        '403':
+          description: 非所有者或文档为 confidential 机密级别禁止外发分享
+          x-error-codes: [SHARE_CONFIDENTIAL_FORBIDDEN, ROLE_READ_ONLY]
+        '409':
+          description: 文档尚处于 draft 未发布态，禁止创建分享
+          x-error-codes: [SHARE_DRAFT_FORBIDDEN]
+        '422':
+          description: expires_in_hours 超出 1..168 范围或 max_views 非法
+  /api/v1/quotas:
+    get:
+      tags: [系统运维与审计]
+      operationId: getWorkspaceQuotas
+      summary: 查询当前租户文档容量、导入次数与剩余配额水位
+      x-roles: [admin, member_a, member_b, readonly_guest]
+      responses:
+        '200':
+          description: 返回 documents_used、documents_limit、daily_imports_used、daily_imports_limit
+  /api/v1/admin/audit-logs:
+    get:
+      tags: [系统运维与审计]
+      operationId: listAuditLogs
+      summary: 管理员查询全量敏感操作与机密文档读取审计流水（仅 admin）
+      x-roles: [admin]
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+          description: 返回条数上限（1..200）
+      responses:
+        '200':
+          description: 返回审计流水列表
+        '403':
+          description: 非 admin 角色越权访问审计日志被拦截
+          x-error-codes: [ADMIN_ONLY]
+  /api/v1/admin/system-flags:
+    put:
+      tags: [系统运维与审计]
+      operationId: updateSystemFlags
+      summary: 修改系统只读维护开关与单次导入上限（仅 admin，测试须走排他串行队列）
+      x-roles: [admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SystemFlagsRequest'
+      responses:
+        '200':
+          description: 更新全局配置成功
+        '403':
+          description: 非 admin 角色禁止修改全局运维配置
+          x-error-codes: [ADMIN_ONLY]

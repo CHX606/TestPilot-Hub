@@ -1,0 +1,26 @@
+# Python & Virtualenv
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Local Secrets & Runtime Data
+.env
+.env.local
+data/
+tmp/
+artifacts/
+
+# Node & Frontend Build
+node_modules/
+front/node_modules/
+front/dist/
+*.tsbuildinfo
+
+# OS & Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.claude/
