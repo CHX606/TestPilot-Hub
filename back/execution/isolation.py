@@ -9,7 +9,9 @@ import secrets
 from typing import Any, AsyncIterator
 
 import httpx
+from back.core.http_client import shared_ssl_context
 
+from back.core.target_profile import DEMO_CLEANUP_PATH
 from back.execution.account_pool import AccountPoolService
 
 EXCLUSIVE_ACQUIRE_LUA = """
@@ -63,22 +65,25 @@ class TestIsolationCoordinator:
         run_prefix: str,
         *,
         http_client: httpx.AsyncClient | None = None,
+        base_url: str | None = None,
+        cleanup_path: str = DEMO_CLEANUP_PATH,
     ) -> dict[str, Any]:
-        """调用靶机清理端点清除本次任务产生的所有带前缀文档、表格与幂等键。"""
+        """调用被测系统的清理接口，清除本次运行造的带前缀数据；没配清理接口就跳过。"""
+        if not cleanup_path:
+            return {"skipped": True, "reason": "被测系统没有配置清理接口"}
+        url = f"{(base_url or self.target_base_url).rstrip('/')}{cleanup_path.replace('{prefix}', run_prefix)}"
         if http_client is not None:
-            resp = await http_client.delete(
-                f"{self.target_base_url}/api/v1/test-support/cleanup/{run_prefix}",
-                timeout=10.0,
-            )
+            resp = await http_client.delete(url, timeout=10.0)
             resp.raise_for_status()
             return resp.json()
 
-        async with httpx.AsyncClient(timeout=10.0) as client:
-            resp = await client.delete(
-                f"{self.target_base_url}/api/v1/test-support/cleanup/{run_prefix}"
-            )
+        async with httpx.AsyncClient(timeout=10.0, verify=shared_ssl_context()) as client:
+            resp = await client.delete(url)
             resp.raise_for_status()
-            return resp.json()
+            try:
+                return resp.json()
+            except ValueError:
+                return {"status_code": resp.status_code}
 
     @asynccontextmanager
     async def isolated_run(
@@ -88,6 +93,8 @@ class TestIsolationCoordinator:
         exclusive_env: bool = False,
         http_client: httpx.AsyncClient | None = None,
         cleanup_logs: list[dict[str, Any]] | None = None,
+        base_url: str | None = None,
+        cleanup_path: str = DEMO_CLEANUP_PATH,
     ) -> AsyncIterator[IsolatedRunContext]:
         import asyncio
 
@@ -109,14 +116,16 @@ class TestIsolationCoordinator:
         ctx = IsolatedRunContext(
             run_id=rid,
             run_prefix=prefix,
-            target_base_url=self.target_base_url,
+            target_base_url=(base_url or self.target_base_url).rstrip("/"),
             exclusive_env=exclusive_env,
         )
         try:
             yield ctx
         finally:
             try:
-                summary = await self.cleanup_prefix(prefix, http_client=http_client)
+                summary = await self.cleanup_prefix(
+                    prefix, http_client=http_client, base_url=ctx.target_base_url, cleanup_path=cleanup_path
+                )
                 if cleanup_logs is not None:
                     cleanup_logs.append(summary)
             finally:

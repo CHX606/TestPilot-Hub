@@ -1,0 +1,104 @@
+# 正式部署用。不要直接运行，用 deploy/start.sh：它会生成密码、检查配置再启动。
+name: testpilot
+
+services:
+  opensearch: # 知识库检索
+    image: opensearchproject/opensearch:3.8.0
+    restart: unless-stopped
+    environment:
+      discovery.type: single-node
+      DISABLE_SECURITY_PLUGIN: "true" # 只在容器网络里能访问，没有对外开端口
+      OPENSEARCH_JAVA_OPTS: -Xms512m -Xmx512m
+    volumes:
+      - search:/usr/share/opensearch/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:9200/_cluster/health >/dev/null"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+
+  redis: # 测试账号排队
+    image: redis:7.4-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  demo: # 自带的演示应用：接入自己的系统之前，先拿它试
+    image: testpilot-app
+    pull_policy: never
+    restart: unless-stopped
+    command: ["uvicorn", "target_demo_app.app:app", "--host", "0.0.0.0", "--port", "18100"]
+    environment:
+      TARGET_DB_PATH: /app/data/target_demo.db
+    volumes:
+      - demo:/app/data
+    depends_on:
+      app:
+        condition: service_healthy
+
+  app:
+    image: testpilot-app
+    build:
+      context: ..
+      dockerfile: deploy/app.Dockerfile
+      args:
+        PIP_INDEX_URL: ${PIP_INDEX_URL:-https://pypi.org/simple}
+        TORCH_INDEX_URL: ${TORCH_INDEX_URL:-https://download.pytorch.org/whl/cpu}
+        HF_ENDPOINT: ${HF_ENDPOINT:-}
+    restart: unless-stopped
+    init: false
+    shm_size: 1gb # 浏览器要用，默认的 64 MB 会让复杂页面崩溃
+    env_file: .env
+    environment:
+      TESTPILOT_DEMO_TEAM: "0"
+      OPENSEARCH_URL: http://opensearch:9200
+      REDIS_URL: redis://redis:6379/0
+      TARGET_APP_URL: http://demo:18100
+      RERANKER_MODEL_PATH: /app/models/bge-reranker-v2-m3-onnx
+      TZ: ${TZ:-Asia/Shanghai}
+    volumes:
+      - data:/app/data
+      - ./models:/app/models:ro
+    depends_on:
+      opensearch:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:18000/api/auth/methods', timeout=4)"]
+      interval: 10s
+      timeout: 5s
+      start_period: 90s
+      retries: 6
+
+  web:
+    build:
+      context: ..
+      dockerfile: deploy/web.Dockerfile
+      args:
+        NPM_REGISTRY: ${NPM_REGISTRY:-https://registry.npmjs.org}
+    restart: unless-stopped
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:-:80}
+    ports:
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+    volumes:
+      - certs:/data
+    depends_on:
+      app:
+        condition: service_healthy
+
+volumes:
+  data:
+  search:
+  redis:
+  demo:
+  certs:

@@ -66,12 +66,17 @@ def get_reranker_model_name() -> str:
     return model_name
 
 
+def reranker_enabled() -> bool:
+    """RERANKER_BACKEND=off：不精排，直接用关键词加向量的融合排序。部署时没有放精排模型就是这样。"""
+    return os.getenv("RERANKER_BACKEND", "").strip().lower() != "off"
+
+
 def get_reranker_backend() -> str:
     """读取精排推理后端，支持原始 PyTorch 与 ONNX Runtime。"""
 
     backend = os.getenv("RERANKER_BACKEND", DEFAULT_BACKEND).strip().lower()
     if backend not in {"torch", "onnx"}:
-        raise ValueError("RERANKER_BACKEND 仅支持 torch 或 onnx")
+        raise ValueError("RERANKER_BACKEND 仅支持 torch、onnx 或 off")
     return backend
 
 

@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>活动看板</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.6 system-ui, sans-serif; color: #1c1c1a; }
+  header { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; padding: 10px 16px; border-bottom: 1px solid #ddd; }
+  header b { margin-right: auto; }
+  main { padding: 16px; max-width: 1080px; margin: 0 auto; }
+  input, button { font: inherit; padding: 6px 10px; max-width: 100%; }
+  .board { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  section { background: #f4f4f2; border-radius: 8px; padding: 10px; min-height: 260px; }
+  h1 { overflow-wrap: anywhere; }
+  h2 { font-size: 16px; margin: 0 0 8px; }
+  article { position: relative; background: #fff; border: 1px solid #ddd; border-radius: 6px; padding: 10px; margin-bottom: 8px; cursor: grab; }
+  article a { display: block; font-weight: 600; overflow-wrap: anywhere; }
+  .late { color: #b3261e; }
+  .bar { height: 8px; background: #e2e2de; border-radius: 4px; }
+  .bar i { display: block; height: 8px; background: #2f6f4f; border-radius: 4px; }
+  .files li { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 6px 0; overflow-wrap: anywhere; }
+  .files img { width: 48px; height: 48px; border: 1px solid #ccc; }
+  .error { color: #b3261e; }
+  .pick { display: inline-block; padding: 8px 14px; border: 1px solid #888; border-radius: 6px; cursor: pointer; }
+  footer { padding: 12px 16px; border-top: 1px solid #ddd; }
+  @media (max-width: 600px) { .board { grid-template-columns: minmax(0, 1fr); } section { min-height: 80px; } }
+  .bug-overdue .late { color: #f7eeee; }
+  .bug-badge .owner { position: absolute; left: 8px; top: 8px; background: #dfe9e3; padding: 2px 14px; }
+  .bug-cut article a { white-space: nowrap; overflow: hidden; }
+  @media (max-width: 600px) { .bug-cover footer { position: fixed; left: 0; right: 0; bottom: 0; height: 70%; background: #fff; } }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+const BUGS = new Set(__BUGS__);
+const NAMES = { todo: '待办', doing: '进行中', done: '已完成' };
+const app = document.getElementById('app');
+for (const [bug, cls] of [['overdue_invisible', 'bug-overdue'], ['badge_covers_title', 'bug-badge'], ['title_cut', 'bug-cut'], ['mobile_save_covered', 'bug-cover']]) if (BUGS.has(bug)) document.body.classList.add(cls);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const chars = (s) => [...s].length;  // 表情和生僻字也只算一个字
+const size = (n) => (n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
+let state = null;
+
+async function api(path, body) {
+  const json = body !== undefined && !(body instanceof FormData);
+  const res = await fetch('/api' + path, body === undefined ? {} : { method: 'POST', body: json ? JSON.stringify(body) : body, headers: json ? { 'Content-Type': 'application/json' } : {} });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw Object.assign(new Error(typeof data.detail === 'string' ? data.detail : '填写的内容不符合要求'), { status: res.status });
+  return data;
+}
+const say = (text) => { const el = app.querySelector('.error'); if (el) el.textContent = text; };
+
+function loginPage() {
+  app.innerHTML = `<main><h1>登录</h1><form><p><label>账号 <input name="username" required></label></p><p><label>密码 <input name="password" type="password" required></label></p>
+    <p class="error" role="alert"></p><button>登录</button></form></main>`;
+  app.querySelector('form').onsubmit = async (e) => {
+    e.preventDefault();
+    try { await api('/login', Object.fromEntries(new FormData(e.target))); await route(); } catch (err) { say(err.message); }
+  };
+}
+const frame = (html) => { app.innerHTML = `<header><b>活动看板</b><span>${esc(state.me)}</span></header><main>${html}</main><footer>活动筹备组内部使用</footer>`; };
+
+function cardHtml(c) {
+  const now = new Date(), today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  const width = BUGS.has('bar_wrong_width') ? 100 - c.progress : c.progress;
+  return `<article draggable="true" data-id="${c.id}" aria-label="${esc(c.title)}"><a href="#/c/${c.id}" draggable="false">${esc(c.title)}</a>
+    <div>截止 ${c.due} ${c.due < today && c.column !== 'done' ? '<span class="late">已逾期</span>' : ''}</div><div class="owner">${esc(c.owner)}</div>
+    <div class="bar" role="progressbar" aria-valuenow="${c.progress}"><i style="width:${width}%"></i></div><small>${c.progress}%</small></article>`;
+}
+function boardPage(message = '') {
+  const column = (k) => { const own = state.items.filter((c) => c.column === k); return `<section data-col="${k}" aria-label="${NAMES[k]}"><h2>${NAMES[k]}（<span class="n">${own.length}</span>）</h2>${own.map(cardHtml).join('')}</section>`; };
+  const before = BUGS.has('count_stale') ? [...app.querySelectorAll('.n')].map((e) => e.textContent) : [];
+  frame(`<form><input aria-label="新卡片标题" placeholder="新卡片标题"> <button>新建</button></form><p class="error" role="alert">${esc(message)}</p><div class="board">${Object.keys(NAMES).map(column).join('')}</div>`);
+  if (state.moved) before.forEach((n, i) => (app.querySelectorAll('.n')[i].textContent = n));
+  state.moved = false;
+  app.querySelector('form').onsubmit = (e) => { e.preventDefault(); if (!state.busy) void create(app.querySelector('form input').value); };
+  app.querySelectorAll('article').forEach((a) => (a.ondragstart = (e) => e.dataTransfer.setData('text/plain', a.dataset.id)));
+  app.querySelectorAll('section').forEach((s) => { s.ondragover = (e) => e.preventDefault(); s.ondrop = (e) => { e.preventDefault(); void move(e.dataTransfer.getData('text/plain'), s.dataset.col); }; });
+}
+async function create(title) {
+  if (!title.trim()) return say('请填写标题');
+  if (chars(title.trim()) > 60) return say('标题最多 60 字');
+  state.busy = true;
+  try { state.items.push(await api('/cards', { title })); boardPage(); } catch (err) { say(err.message); }
+  setTimeout(() => (state.busy = false), 400);  // 连点两下的第二下可能在页面重画之后才到
+}
+async function move(id, column) {
+  const old = state.items.find((c) => c.id === id);
+  if (!old || old.column === column) return;
+  try {
+    const now = await api(`/cards/${id}/move`, { column });
+    state.items = state.items.map((c) => (c.id === id ? now : c));
+    state.moved = true;
+    boardPage();
+  } catch (err) { boardPage(err.message); }
+}
+
+function cardPage(c, message = '') {
+  const file = (f) => `<li>${/\.(png|jpg)$/i.test(f.name) ? `<img src="/api/files/${f.id}" alt="${esc(f.name)}">` : ''}<span>${esc(f.name)}</span><span>${size(f.size)}</span><button data-del="${f.id}">删除</button></li>`;
+  frame(`<h1>${esc(c.title)}</h1><p>状态：${NAMES[c.column]}　进度：${c.progress}%　负责人：${esc(c.owner)}</p><h2>附件</h2><ul class="files">${c.files.map(file).join('') || '<li>还没有附件</li>'}</ul>
+    <p class="error" role="alert">${esc(message)}</p><p><label class="pick">上传附件<input id="file" type="file" hidden></label></p><p><a href="#/">返回看板</a></p>`);
+  document.getElementById('file').onchange = async (e) => {
+    const body = new FormData();
+    body.append('file', e.target.files[0]);
+    try { cardPage(await api(`/cards/${c.id}/files`, body)); } catch (err) { cardPage(c, BUGS.has('upload_error_silent') ? '' : err.message); }
+  };
+  app.querySelectorAll('[data-del]').forEach((b) => (b.onclick = async () => {
+    if (state.busy) return;
+    state.busy = true;
+    cardPage(await api(`/cards/${c.id}/files/${b.dataset.del}/delete`, {}));
+    setTimeout(() => (state.busy = false), 400);  // 连点两下时，第二下会落在补上来的下一个附件上
+  }));
+}
+async function route() {
+  try {
+    state = await api('/cards');
+    const m = /^#\/c\/(.+)$/.exec(location.hash), c = m && state.items.find((x) => x.id === m[1]);
+    if (c) cardPage(c); else boardPage(m ? '没有这张卡片' : '');
+  } catch (err) {
+    if (err.status === 401) return loginPage();
+    throw err;
+  }
+}
+addEventListener('hashchange', route);
+route();
+</script>
+</body>
+</html>

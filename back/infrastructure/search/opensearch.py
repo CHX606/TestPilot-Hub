@@ -740,8 +740,9 @@ def add_source_documents(
             digest_source.encode("utf-8")
         ).hexdigest()
     version = content_hash[:12]
+    # 编号里要带租户：两个团队上传同一份文件时，编号相同会互相覆盖，先传的那份就没了
     new_ids = [
-        f"{source_id}_{version}_{doc.metadata.get('chunk_index', index)}"
+        f"{tenant_id}:{source_id}_{version}_{doc.metadata.get('chunk_index', index)}"
         for index, doc in enumerate(documents)
     ]
     if len(set(new_ids)) != len(new_ids):

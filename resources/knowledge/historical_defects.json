@@ -1,6 +1,21 @@
 {
   "defects": [
     {
+      "bug_id": "BUG-101",
+      "title": "普通成员篡改 doc_id 水平/垂直越权读取并覆盖管理员 confidential 机密文档",
+      "module": "团队文档管理",
+      "severity": "P0",
+      "root_cause_category": "idor",
+      "http_method": "GET",
+      "endpoint_path": "/api/v1/documents/{doc_id}",
+      "symptom": "member_b 登录后直接请求管理员创建的 confidential 文档详情与 PATCH 接口返回 HTTP 200，导致薪酬与战略文档泄露。",
+      "root_cause": "详情接口仅根据主键 doc_id 查询记录而漏加 visibility==confidential 时的 owner_id / admin 角色校验。",
+      "regression_checkpoints": [
+        "使用 admin 创建 visibility=confidential 文档后，分别用 member_b 与 readonly_guest 请求 GET /api/v1/documents/{doc_id} 必须断言 HTTP 403 DOC_FORBIDDEN_IDOR",
+        "使用 member_b 请求 PATCH / DELETE 该机密文档必须返回 HTTP 403 且原文档内容与 version 保持不变"
+      ]
+    },
+    {
       "bug_id": "BUG-102",
       "title": "并发双击导入按钮或相同 Idempotency-Key 重放导致共享表格数据翻倍入库",
       "module": "共享数据表导入导出",
@@ -14,6 +29,49 @@
         "并发发起多个携带同一 Idempotency-Key 的 POST /api/v1/sheets/import 请求，断言最终只生成一张表且明细行不翻倍",
         "缺失 Idempotency-Key 请求头时必须返回 HTTP 400 MISSING_IDEMPOTENCY_KEY",
         "相同 Idempotency-Key 但修改 rows 内容再次请求必须返回 HTTP 422 IDEMPOTENCY_PAYLOAD_MISMATCH"
+      ]
+    },
+    {
+      "bug_id": "BUG-103",
+      "title": "导入含负数金额或超过 500 行超大表格触发未捕获异常返回 HTTP 500",
+      "module": "共享数据表导入导出",
+      "severity": "P1",
+      "root_cause_category": "boundary_overflow",
+      "http_method": "POST",
+      "endpoint_path": "/api/v1/sheets/import",
+      "symptom": "上传 600 行数据或空 rows 数组、负数金额时服务端直接抛出 500 Internal Server Error 且残留半截脏表。",
+      "root_cause": "缺少前置行数上限检查（500 行）与单行数值范围校验，写入循环中途抛错未回滚。",
+      "regression_checkpoints": [
+        "构造 501 行 rows 调用 POST /api/v1/sheets/import 断言返回 HTTP 413 IMPORT_ROW_LIMIT_EXCEEDED",
+        "构造 rows=[] 空数组或 amount=-10 调用导入接口断言返回 HTTP 422 INVALID_CSV_SCHEMA"
+      ]
+    },
+    {
+      "bug_id": "BUG-104",
+      "title": "CSV 单元格包含 =CMD 公式载荷未拦截导致导出表格存在客户端公式注入",
+      "module": "共享数据表导入导出",
+      "severity": "P0",
+      "root_cause_category": "security_injection",
+      "http_method": "POST",
+      "endpoint_path": "/api/v1/sheets/import",
+      "symptom": "攻击者在 item_name 填入 =1+1 或 @SUM(...) 成功返回 201 入库，管理员导出用桌面软件打开时自动执行公式。",
+      "root_cause": "导入字段校验仅判断了字符串长度，未拦截 =、+、-、@ 前缀字符。",
+      "regression_checkpoints": [
+        "传入 item_name 以 =、+、-、@ 开头的记录调用 POST /api/v1/sheets/import，必须返回 HTTP 422 CSV_FORMULA_INJECTION"
+      ]
+    },
+    {
+      "bug_id": "BUG-105",
+      "title": "只读访客 readonly_guest 绕过前端置灰直接调接口创建文档和发表评论成功",
+      "module": "团队文档管理",
+      "severity": "P1",
+      "root_cause_category": "auth_bypass",
+      "http_method": "POST",
+      "endpoint_path": "/api/v1/documents",
+      "symptom": "前端隐藏了新建按钮，但 readonly_guest 持自身合法 Token 直接 POST /api/v1/documents 和评论接口返回 201。",
+      "root_cause": "后端依赖登录态校验但未校验角色是否在写操作白名单内。",
+      "regression_checkpoints": [
+        "使用 readonly_guest 令牌调用 POST /api/v1/documents、POST /api/v1/sheets/import、POST /api/v1/documents/{doc_id}/comments 均须返回 HTTP 403 ROLE_READ_ONLY"
       ]
     },
     {
@@ -31,6 +89,20 @@
       ]
     },
     {
+      "bug_id": "BUG-107",
+      "title": "文档软删除后仍能通过 GET /api/v1/documents/{doc_id} 直接读取正文",
+      "module": "团队文档管理",
+      "severity": "P1",
+      "root_cause_category": "state_machine",
+      "http_method": "DELETE",
+      "endpoint_path": "/api/v1/documents/{doc_id}",
+      "symptom": "调用 DELETE 删除文档后列表不再显示，但直接请求详情或发布接口仍返回 200。",
+      "root_cause": "按主键查询未过滤 deleted=0 条件。",
+      "regression_checkpoints": [
+        "DELETE /api/v1/documents/{doc_id} 返回 200 后，紧接着 GET 与 PATCH 同一 doc_id 必须返回 HTTP 404 DOC_NOT_FOUND"
+      ]
+    },
+    {
       "bug_id": "BUG-108",
       "title": "已归档 archived 文档仍允许 PATCH 修改内容且可违规回退到 draft 状态",
       "module": "团队文档管理",
@@ -42,6 +114,77 @@
       "root_cause": "状态流转函数缺少终态锁定校验。",
       "regression_checkpoints": [
         "文档流转为 archived 后调用 PATCH /api/v1/documents/{doc_id} 必须返回 HTTP 409 INVALID_STATE_TRANSITION"
+      ]
+    },
+    {
+      "bug_id": "BUG-109",
+      "title": "批量删除接口包含他人无权限文档时出现部分删除成功未整体回滚",
+      "module": "团队文档管理",
+      "severity": "P1",
+      "root_cause_category": "state_machine",
+      "http_method": "POST",
+      "endpoint_path": "/api/v1/documents/batch-delete",
+      "symptom": "传入 [自己的文档A, 管理员机密文档B] 调用批量删除，接口报错 403 但文档 A 已被删掉。",
+      "root_cause": "循环逐条删除并逐条提交事务，未在统一事务中前置校验全部权限。",
+      "regression_checkpoints": [
+        "混合有权限与无权限 doc_id 调用 POST /api/v1/documents/batch-delete 断言返回 403 且有权限文档仍正常存在（GET 返回 200）"
+      ]
+    },
+    {
+      "bug_id": "BUG-110",
+      "title": "为 draft 草稿或 confidential 机密文档创建公开分享外链未被拦截",
+      "module": "协作评论与分享",
+      "severity": "P0",
+      "root_cause_category": "idor",
+      "http_method": "POST",
+      "endpoint_path": "/api/v1/shares",
+      "symptom": "机密文档生成外链后外部无账号人员可直接查看。",
+      "root_cause": "创建分享仅检查了文档存在性，未检查 visibility!=confidential 和 status==published。",
+      "regression_checkpoints": [
+        "对 confidential 文档调用 POST /api/v1/shares 必须返回 HTTP 403 SHARE_CONFIDENTIAL_FORBIDDEN",
+        "对 draft 未发布文档调用 POST /api/v1/shares 必须返回 HTTP 409 SHARE_DRAFT_FORBIDDEN"
+      ]
+    },
+    {
+      "bug_id": "BUG-111",
+      "title": "普通成员越权访问 GET /api/v1/admin/audit-logs 与 PUT /api/v1/admin/system-flags",
+      "module": "系统运维与审计",
+      "severity": "P0",
+      "root_cause_category": "auth_bypass",
+      "http_method": "PUT",
+      "endpoint_path": "/api/v1/admin/system-flags",
+      "symptom": "member_a 直接请求管理端接口成功开启全局只读维护模式，导致整站业务中断。",
+      "root_cause": "管理端路由组未挂载 admin 专属角色守卫。",
+      "regression_checkpoints": [
+        "使用 member_a / member_b / readonly_guest 调用 GET /api/v1/admin/audit-logs 和 PUT /api/v1/admin/system-flags 必须返回 HTTP 403 ADMIN_ONLY"
+      ]
+    },
+    {
+      "bug_id": "BUG-112",
+      "title": "非所有者或访客导出共享数据表时泄露完整明文手机号",
+      "module": "共享数据表导入导出",
+      "severity": "P1",
+      "root_cause_category": "idor",
+      "http_method": "GET",
+      "endpoint_path": "/api/v1/sheets/{sheet_id}/export",
+      "symptom": "readonly_guest 调用导出接口拿到 contact_phone 完整 11 位数字明文。",
+      "root_cause": "导出序列化器未判断当前用户是否为表 owner 或 admin。",
+      "regression_checkpoints": [
+        "member_a 导入含 contact_phone 数据表后，用 readonly_guest 调用 GET /api/v1/sheets/{sheet_id}/export 断言手机号中间四位被脱敏为 ****"
+      ]
+    },
+    {
+      "bug_id": "BUG-113",
+      "title": "文档评论正文包含 <script> 标签未转义导致存储型 XSS 风险",
+      "module": "协作评论与分享",
+      "severity": "P0",
+      "root_cause_category": "security_injection",
+      "http_method": "POST",
+      "endpoint_path": "/api/v1/documents/{doc_id}/comments",
+      "symptom": "评论提交 <script>alert(1)</script> 原样返回给前端。",
+      "root_cause": "评论入库与响应缺少 XSS 危险标签拦截或 HTML 转义。",
+      "regression_checkpoints": [
+        "提交含 <script> 或 javascript: 的评论调用 POST /api/v1/documents/{doc_id}/comments 断言被拦截返回 422 或转义为安全实体"
       ]
     },
     {
@@ -70,6 +213,20 @@
       "root_cause": "缺少 Redis 分布式租约锁账号池与修改全局配置的排他队列及 tp_run_ 前缀自动清理。",
       "regression_checkpoints": [
         "测试账号借用必须经由 Redis Lua 原子租约锁，且修改 system-flags 的用例必须标记 exclusive_env=true 并在 finally 恢复默认配置"
+      ]
+    },
+    {
+      "bug_id": "BUG-116",
+      "title": "伪造或过期 Bearer 令牌访问 /api/v1/auth/me 与列表接口未统一返回 401",
+      "module": "认证与会话",
+      "severity": "P1",
+      "root_cause_category": "auth_bypass",
+      "http_method": "GET",
+      "endpoint_path": "/api/v1/auth/me",
+      "symptom": "传入畸形 Authorization 头时触发 500 ValueError 而非标准 401 Unauthorized。",
+      "root_cause": "Token 解析未捕获格式异常。",
+      "regression_checkpoints": [
+        "不带 Authorization 头或携带伪造 Bearer bad_token 访问 /api/v1/auth/me 必须返回 HTTP 401 AUTH_TOKEN_INVALID"
       ]
     }
   ]

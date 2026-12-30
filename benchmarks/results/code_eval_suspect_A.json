@@ -1,0 +1,122 @@
+{
+  "mode": "suspect",
+  "round": "A",
+  "clues": 13,
+  "found": [
+    "approve_own",
+    "capacity_plus_one",
+    "double_refund",
+    "half_hour_floor",
+    "idem_body_changed",
+    "overlap_adjacent",
+    "past_booking",
+    "patch_ignores_version",
+    "patch_mass_assign",
+    "private_title_in_list",
+    "reject_no_refund",
+    "removed_participant_access",
+    "report_counts_cancelled",
+    "total_ignores_filter"
+  ],
+  "planted": 19,
+  "off": 0,
+  "rows": [
+    {
+      "line": 255,
+      "why": "修改接口还接受并写入其他预订字段，包括实付金额；随后取消会按被改写的金额退款。",
+      "bugs": [
+        "patch_mass_assign",
+        "patch_ignores_version"
+      ]
+    },
+    {
+      "line": 273,
+      "why": "已经取消的预订没有被拦截，可以重复取消并重复退款。",
+      "bugs": [
+        "double_refund"
+      ]
+    },
+    {
+      "line": 229,
+      "why": "列表直接返回私密预订内容，没有对无权查看的人遮盖；总数也取了全部预订数，而非筛选后的条数。",
+      "bugs": [
+        "total_ignores_filter",
+        "private_title_in_list"
+      ]
+    },
+    {
+      "line": 157,
+      "why": "被移出的参会人仍被视为可以查看私密预订。",
+      "bugs": [
+        "removed_participant_access"
+      ]
+    },
+    {
+      "line": 295,
+      "why": "驳回只改变状态并尝试退券，没有退还已扣费用。",
+      "bugs": [
+        "reject_no_refund"
+      ]
+    },
+    {
+      "line": 136,
+      "why": "冲突判断跳过待审批预订；对已确认预订又把首尾相接当作冲突。此外，比较时直接替换时区而非换算，同一实际时段使用不同偏移量可能漏判。",
+      "bugs": [
+        "overlap_adjacent"
+      ]
+    },
+    {
+      "line": 174,
+      "why": "命中幂等键后直接返回旧结果，没有比较本次内容；检查也在预订锁之外，并发相同请求可能都未命中。",
+      "bugs": [
+        "idem_body_changed"
+      ]
+    },
+    {
+      "line": 167,
+      "why": "时长按半小时向下取整，不足半小时的部分没有收费。",
+      "bugs": [
+        "half_hour_floor"
+      ]
+    },
+    {
+      "line": 257,
+      "why": "修改时直接递增版本，没有检查提交的版本是否与当前版本一致。",
+      "bugs": [
+        "patch_mass_assign"
+      ]
+    },
+    {
+      "line": 288,
+      "why": "审批只检查角色和部门，没有排除预订人本人；经理或管理员可以审批自己提交的待审批预订。",
+      "bugs": [
+        "approve_own"
+      ]
+    },
+    {
+      "line": 189,
+      "why": "营业时间检查没有比较当前时间，也只比较小时和分钟，因此过去的时段以及 22:00 后若干秒的结束时间可能被接受。",
+      "bugs": [
+        "past_booking",
+        "capacity_plus_one"
+      ]
+    },
+    {
+      "line": 191,
+      "why": "提交预订时允许人数比房间容量多一人。",
+      "bugs": [
+        "capacity_plus_one"
+      ]
+    },
+    {
+      "line": 366,
+      "why": "用量统计把已取消的预订也计入数量和时长。",
+      "bugs": [
+        "report_counts_cancelled"
+      ]
+    }
+  ],
+  "tokens": 32935,
+  "cached_tokens": 14621,
+  "seconds": 92
+}

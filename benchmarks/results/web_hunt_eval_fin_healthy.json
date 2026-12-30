@@ -1,0 +1,289 @@
+{
+  "model": "gpt-6.1-terra",
+  "rounds": {
+    "healthy": {
+      "planted": 0,
+      "found": [],
+      "missed": [],
+      "false_alarms": 1,
+      "unexplained": [],
+      "judge_lost": [],
+      "tokens": 1166103,
+      "steps": 622,
+      "seconds": 531,
+      "detail": {
+        "bugs": [
+          {
+            "title": "快速双击一个附件的删除按钮会连带删除下一个附件",
+            "rule": "点“删除”只删掉这一个附件。",
+            "severity": "major",
+            "steps": [
+              {
+                "id": "s1",
+                "as": "lin",
+                "do": "goto",
+                "path": "#/"
+              },
+              {
+                "id": "s2",
+                "do": "fill",
+                "target": {
+                  "label": "新卡片标题"
+                },
+                "value": "{{run}} 双击删除复现"
+              },
+              {
+                "id": "s3",
+                "do": "click",
+                "target": {
+                  "role": "button",
+                  "name": "新建"
+                }
+              },
+              {
+                "id": "s4",
+                "do": "click",
+                "target": {
+                  "role": "link",
+                  "name": "{{run}} 双击删除复现"
+                }
+              },
+              {
+                "id": "s5",
+                "do": "upload",
+                "target": {
+                  "css": "input[type=file]"
+                },
+                "files": [
+                  {
+                    "name": "{{run}}第一.pdf",
+                    "kb": 1
+                  }
+                ]
+              },
+              {
+                "id": "s6",
+                "do": "upload",
+                "target": {
+                  "css": "input[type=file]"
+                },
+                "files": [
+                  {
+                    "name": "{{run}}第二.pdf",
+                    "kb": 2
+                  }
+                ]
+              },
+              {
+                "id": "s7",
+                "do": "double_click",
+                "target": {
+                  "role": "button",
+                  "name": "删除",
+                  "nth": 0
+                }
+              },
+              {
+                "id": "s8",
+                "do": "reload"
+              }
+            ],
+            "checks": [
+              {
+                "step": "s8",
+                "path": "text",
+                "op": "contains",
+                "value": "{{run}}第二.pdf",
+                "why": "未选中的第二个附件应保留"
+              }
+            ],
+            "lens": "form",
+            "failed": [
+              {
+                "step": "s8",
+                "path": "text",
+                "op": "contains",
+                "expected": "tpfae403第二.pdf",
+                "actual": "活动看板 林一 tpfae403 双击删除复现 状态：待办 进度：0% 负责人：林一 附件 还没有附件 上传附件 返回看板 活动筹备组内部使用",
+                "why": "未选中的第二个附件应保留",
+                "where": ""
+              }
+            ],
+            "trace": [
+              {
+                "id": "s1",
+                "at": "2026-12-23T14:59:19+08:00",
+                "web": true,
+                "as": "lin",
+                "method": "打开",
+                "path": "#/",
+                "query": null,
+                "json": null,
+                "parallel": 1,
+                "status": 0,
+                "response": ""
+              },
+              {
+                "id": "s2",
+                "at": "2026-12-23T14:59:20+08:00",
+                "web": true,
+                "as": "lin",
+                "method": "填写",
+                "path": "「新卡片标题」 = tpfae403 双击删除复现",
+                "query": null,
+                "json": null,
+                "parallel": 1,
+                "status": 0,
+                "response": ""
+              },
+              {
+                "id": "s3",
+                "at": "2026-12-23T14:59:20+08:00",
+                "web": true,
+                "as": "lin",
+                "method": "点击",
+                "path": "「新建」",
+                "query": null,
+                "json": null,
+                "parallel": 1,
+                "status": 0,
+                "response": "POST /api/cards → 201\n出现：新卡片标题、待办（29）、截止 2026-12-30 林一、0%、tpfae403 双击删除复现\n消失：新卡片标题 tpfae403 双击删除复现、待办（28）"
+              },
+              {
+                "id": "s4",
+                "at": "2026-12-23T14:59:20+08:00",
+                "web": true,
+                "as": "lin",
+                "method": "点击",
+                "path": "「tpfae403 双击删除复现」",
+                "query": null,
+                "json": null,
+                "parallel": 1,
+                "status": 0,
+                "response": "出现：tpfae403 双击删除复现、状态：待办 进度：0% 负责人：林一、附件、还没有附件、上传附件、返回看板\n消失：新卡片标题、新建、待办、待办（29）、采购伴手礼、截止 2026-12-21 已逾期 何苗、10%、准备签到表、截止 2027-01-01 林一、tp2737041234567890123456789012345678901234567890123456789012、截止 2026-12-30 林一、tp1e0531 列表03 + 交通"
+              },
+              {
+                "id": "s5",
+                "at": "2026-12-23T14:59:20+08:00",
+                "web": true,
+                "as": "lin",
+                "method": "上传",
+                "path": "「input[type=file]」 ← tpfae403第一.pdf（1 KB）",
+                "query": null,
+                "json": null,
+                "parallel": 1,
+                "status": 0,
+                "response": "POST /api/cards/C40/files → 201\n出现：tpfae403第一.pdf 1 KB、删除\n消失：还没有附件"
+              },
+              {
+                "id": "s6",
+                "at": "2026-12-23T14:59:21+08:00",
+                "web": true,
+                "as": "lin",
+                "method": "上传",
+                "path": "「input[type=file]」 ← tpfae403第二.pdf（2 KB）",
+                "query": null,
+                "json": null,
+                "parallel": 1,
+                "status": 0,
+                "response": "POST /api/cards/C40/files → 201\n出现：tpfae403第二.pdf 2 KB、删除"
+              },
+              {
+                "id": "s7",
+                "at": "2026-12-23T14:59:21+08:00",
+                "web": true,
+                "as": "lin",
+                "method": "连点两下",
+                "path": "「删除」",
+                "query": null,
+                "json": null,
+                "parallel": 1,
+                "status": 0,
+                "response": "POST /api/cards/C40/files/4008a25a/delete → 200\nPOST /api/cards/C40/files/e84a33f0/delete → 200\n出现：还没有附件\n消失：tpfae403第一.pdf 1 KB、删除、tpfae403第二.pdf 2 KB"
+              },
+              {
+                "id": "s8",
+                "at": "2026-12-23T14:59:21+08:00",
+                "web": true,
+                "as": "lin",
+                "method": "刷新页面",
+                "path": "",
+                "query": null,
+                "json": null,
+                "parallel": 1,
+                "status": 0,
+                "response": ""
+              }
+            ],
+            "reproduced": "每次都复现",
+            "reason": "双击删除一个附件时，另一个附件也被删除，违反只删除所选附件的规则。",
+            "suggestion": "排查删除后列表重排导致第二次点击落到下一附件的问题。",
+            "unsure": false,
+            "score": {
+              "false_alarm": true,
+              "hits": []
+            }
+          }
+        ],
+        "dropped": [],
+        "rules_tested": [
+          "未登录时只看到登录页。",
+          "使用账号和密码登录。",
+          "lin 和 he 的看板权限一样。",
+          "卡片从一列拖到另一列后，状态随之改变。",
+          "卡片拖到另一列后立即保存。",
+          "卡片拖到另一列后，刷新仍在新列。",
+          "“进行中”最多 3 张卡片。",
+          "“进行中”满 3 张时，拖入卡片回到原列。",
+          "“进行中”满 3 张时，拖入提示“进行中最多 3 张”。",
+          "已完成的卡片不能拖回待办。",
+          "已完成的卡片不能拖回进行中。",
+          "已完成的卡片拖回待办或进行中时，提示“已完成的不能再改”。",
+          "卡片拖到“已完成”后，进度自动变成 100%。",
+          "附件只能在卡片详情里上传 png、jpg、pdf。",
+          "每个附件不超过 2 MB。",
+          "不符合类型或大小要求的附件不上传。",
+          "附件类型或大小不符合要求时，说明原因。",
+          "空文件不能上传。",
+          "上传空文件时说明原因。",
+          "每张卡片最多 3 个附件。",
+          "附件超过 3 个时说明原因。",
+          "两个同名附件都保留，不能互相覆盖。",
+          "点“删除”只删除所选附件。",
+          "新建卡片的标题必填。",
+          "新建卡片的标题最多 60 字。",
+          "新卡片在“待办”列。",
+          "新卡片的进度为 0%。",
+          "看板有待办、进行中、已完成三列。",
+          "每列标题后显示该列的卡片数量。",
+          "每列显示的数量始终与列内卡片数一致。",
+          "每张卡片显示标题、截止日期和负责人。",
+          "每张卡片显示进度条和进度百分比。",
+          "进度条长度与进度百分比一致。",
+          "标题较长时换行。",
+          "标题完整显示，不能截断。",
+          "截止日期早于今天且未完成的卡片，用红字显示“已逾期”。",
+          "“已逾期”要看得清楚。",
+          "附件上传成功后，列表显示原来的文件名，包括中文。",
+          "附件上传成功后，列表显示文件大小。",
+          "上传成功的图片显示缩略图。",
+          "宽度 375 的手机上能正常使用。",
+          "宽度 375 的手机上所有按钮都看得见。",
+          "宽度 375 的手机上所有按钮都点得到。"
+        ],
+        "rules_untested": [],
+        "cached_tokens": 848312,
+        "requests": 622,
+        "tokens": 1166103,
+        "seconds": 531
+      }
+    }
+  },
+  "summary": {
+    "found": 0,
+    "planted": 0,
+    "false_alarms": 1,
+    "tokens": 1166103,
+    "seconds": 542
+  }
+}

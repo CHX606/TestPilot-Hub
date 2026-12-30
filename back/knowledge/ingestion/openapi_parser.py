@@ -14,6 +14,9 @@ from typing import Any
 from langchain_core.documents import Document
 import yaml
 
+from back.knowledge.ingestion.swagger2 import file_note, login_headers, to_openapi3
+
+MAX_FIELD_DEPTH = 4  # 字段可以自己套自己（比如评论的回复），不限层数会没完没了
 HTTP_METHODS = ("get", "post", "put", "patch", "delete", "head", "options")
 
 
@@ -41,9 +44,10 @@ def _describe_schema_fields(
     spec: dict[str, Any],
     schema: dict[str, Any] | None,
     prefix: str = "",
+    depth: int = 0,
 ) -> tuple[list[str], list[str]]:
     """提取字段说明列表与字段名集合。"""
-    if not schema:
+    if not schema or depth > MAX_FIELD_DEPTH:
         return [], []
     resolved = _resolve_ref(spec, schema)
     schema_type = resolved.get("type", "object")
@@ -52,7 +56,7 @@ def _describe_schema_fields(
 
     if schema_type == "array":
         items = _resolve_ref(spec, resolved.get("items") or {})
-        sub_lines, sub_fields = _describe_schema_fields(spec, items, prefix=f"{prefix}[]")
+        sub_lines, sub_fields = _describe_schema_fields(spec, items, f"{prefix}[]", depth + 1)
         return sub_lines, sub_fields
 
     required_set = set(resolved.get("required") or [])
@@ -81,12 +85,12 @@ def _describe_schema_fields(
         desc_str = f" - {desc}" if desc else ""
         lines.append(f"  - {full_name} [{ptype}, {req_label}]{constraint_str}{desc_str}")
         if prop.get("type") == "object" and prop.get("properties"):
-            nested_lines, nested_fields = _describe_schema_fields(spec, prop, prefix=full_name)
+            nested_lines, nested_fields = _describe_schema_fields(spec, prop, full_name, depth + 1)
             lines.extend(nested_lines)
             field_names.extend(nested_fields)
         elif prop.get("type") == "array" and prop.get("items"):
             nested_lines, nested_fields = _describe_schema_fields(
-                spec, prop.get("items"), prefix=f"{full_name}[]"
+                spec, prop.get("items"), f"{full_name}[]", depth + 1
             )
             lines.extend(nested_lines)
             field_names.extend(nested_fields)
@@ -117,7 +121,9 @@ def parse_openapi_spec(
     if not isinstance(spec, dict) or "paths" not in spec:
         raise ValueError("无效的 OpenAPI 契约：缺少 paths 定义")
 
+    spec = to_openapi3(spec)
     global_security = spec.get("security") or []
+    login = login_headers(spec)
     paths: dict[str, Any] = spec.get("paths") or {}
     documents: list[Document] = []
     chunk_idx = 0
@@ -141,11 +147,9 @@ def parse_openapi_spec(
             op_security = operation.get("security", global_security)
             auth_required = bool(op_security)
             roles_allowed = list(operation.get("x-roles") or [])
-            auth_desc = (
-                f"需要 Bearer 鉴权（允许角色：{', '.join(roles_allowed)}）"
-                if auth_required and roles_allowed
-                else ("需要 Bearer 鉴权" if auth_required else "公开接口（免登录）")
-            )
+            written = " 或 ".join(dict.fromkeys(login[name] for rule in op_security for name in rule if name in login))
+            allowed = f"（允许角色：{', '.join(roles_allowed)}）" if roles_allowed else ""
+            auth_desc = f"需要鉴权{allowed}{'，请求头 ' + written if written else ''}" if auth_required else "公开接口（免登录）"
 
             # 参数整理
             all_params = [*path_level_params, *(operation.get("parameters") or [])]
@@ -198,7 +202,7 @@ def parse_openapi_spec(
             chunk_id = f"api:{source_id}:{slug}:0"
 
             parts = [
-                f"[OpenAPI 接口契约] {upper_method} {endpoint_path} — {summary}",
+                f"[OpenAPI 接口契约] {upper_method} {endpoint_path} — {summary}{file_note(spec, operation)}",
                 f"所属模块：{module} | OperationId：{operation_id}",
                 f"鉴权与权限：{auth_desc}",
             ]

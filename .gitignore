@@ -24,3 +24,15 @@ front/dist/
 Thumbs.db
 .vscode/
 .claude/
+
+# 压测运行数据
+loadtest/.run/
+
+# 评测的中间结果
+benchmarks/results/*.partial.json
+benchmarks/results/hunt_raw_*.json
+
+# 部署时生成的配置和放进来的模型
+deploy/.env
+deploy/backups/
+deploy/models/

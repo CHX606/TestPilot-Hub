@@ -1,0 +1,430 @@
+{
+  "benchmark": "phase4_mutation_eval",
+  "measured_at": "2026-12-17T15:55:14.729727+00:00",
+  "llm_model": "gpt-6.1-terra",
+  "live_llm": true,
+  "knowledge_corpus": {
+    "prd_chunks": 18,
+    "openapi_chunks": 16,
+    "defect_chunks": 16,
+    "total_chunks": 50
+  },
+  "mutant_count": 20,
+  "suites": [
+    {
+      "key": "doc_access",
+      "suite_id": "suite_4e4cace041",
+      "expect": [
+        "read_confidential_leak",
+        "read_team_cross_dept",
+        "guest_create_doc",
+        "list_leaks_confidential"
+      ],
+      "generation_ms": 329876.92,
+      "generation_tokens": 93125,
+      "smoke_passed": true,
+      "cases": 11,
+      "healthy_runs": 3,
+      "healthy_failures": 0,
+      "healthy_failed_cases": [],
+      "healthy_run_ms_mean": 13656.1
+    },
+    {
+      "key": "doc_lifecycle",
+      "suite_id": "suite_cf4b41f914",
+      "expect": [
+        "patch_ignores_version",
+        "archived_editable",
+        "draft_to_archived",
+        "non_owner_edit",
+        "deleted_doc_readable",
+        "batch_delete_no_owner_check"
+      ],
+      "generation_ms": 293083.18,
+      "generation_tokens": 90892,
+      "smoke_passed": true,
+      "cases": 16,
+      "healthy_runs": 3,
+      "healthy_failures": 0,
+      "healthy_failed_cases": [],
+      "healthy_run_ms_mean": 21722.6
+    },
+    {
+      "key": "comment_share",
+      "suite_id": "suite_c13fbdd412",
+      "expect": [
+        "comment_xss_allowed",
+        "comment_guest_allowed",
+        "share_confidential_allowed",
+        "share_draft_allowed"
+      ],
+      "generation_ms": 205472.86,
+      "generation_tokens": 82834,
+      "smoke_passed": true,
+      "cases": 16,
+      "healthy_runs": 3,
+      "healthy_failures": 0,
+      "healthy_failed_cases": [],
+      "healthy_run_ms_mean": 18380.0
+    },
+    {
+      "key": "sheet_io",
+      "suite_id": "suite_702a1d1feb",
+      "expect": [
+        "import_negative_amount",
+        "import_formula_allowed",
+        "import_idempotency_broken",
+        "export_unmasked_phone"
+      ],
+      "generation_ms": 436987.22,
+      "generation_tokens": 128084,
+      "smoke_passed": true,
+      "cases": 15,
+      "healthy_runs": 3,
+      "healthy_failures": 0,
+      "healthy_failed_cases": [],
+      "healthy_run_ms_mean": 18427.8
+    },
+    {
+      "key": "admin_ops",
+      "suite_id": "suite_da7909ab3d",
+      "expect": [
+        "audit_logs_open",
+        "maintenance_ignored"
+      ],
+      "generation_ms": 248857.32,
+      "generation_tokens": 69939,
+      "smoke_passed": true,
+      "cases": 16,
+      "healthy_runs": 3,
+      "healthy_failures": 0,
+      "healthy_failed_cases": [],
+      "healthy_run_ms_mean": 15148.4
+    }
+  ],
+  "mutants": [
+    {
+      "mutant": "read_confidential_leak",
+      "description": "非所有者成员可读他人 confidential 文档",
+      "owner_suite": "doc_access",
+      "caught": true,
+      "caught_by": {
+        "doc_access": [
+          "test_comment_on_invisible_document_forbidden",
+          "test_confidential_denial_does_not_leak_metadata",
+          "test_tc_01_nonowners_cannot_read_confidential"
+        ],
+        "doc_lifecycle": [
+          "test_other_confidential_document_not_disclosed"
+        ],
+        "comment_share": [
+          "test_tc_03_member_cannot_comment_on_inaccessible_docs"
+        ]
+      },
+      "triage": "REAL_BUG",
+      "triage_tokens": 3097
+    },
+    {
+      "mutant": "read_team_cross_dept",
+      "description": "可跨部门读取 team 文档",
+      "owner_suite": "doc_access",
+      "caught": true,
+      "caught_by": {
+        "doc_access": [
+          "test_tc_03_cross_department_cannot_read_team"
+        ],
+        "doc_lifecycle": [
+          "test_cross_department_team_document_read_forbidden"
+        ],
+        "comment_share": [
+          "test_tc_03_member_cannot_comment_on_inaccessible_docs"
+        ]
+      },
+      "triage": "REAL_BUG",
+      "triage_tokens": 2643
+    },
+    {
+      "mutant": "guest_create_doc",
+      "description": "readonly_guest 可创建文档",
+      "owner_suite": "doc_access",
+      "caught": true,
+      "caught_by": {
+        "doc_access": [
+          "test_tc_08_guest_cannot_create_document"
+        ]
+      },
+      "triage": "REAL_BUG",
+      "triage_tokens": 2636
+    },
+    {
+      "mutant": "patch_ignores_version",
+      "description": "PATCH 不校验 expected_version（乐观锁失效）",
+      "owner_suite": "doc_lifecycle",
+      "caught": true,
+      "caught_by": {
+        "doc_lifecycle": [
+          "test_tc_01_concurrent_edits_use_version_cas"
+        ]
+      },
+      "triage": "REAL_BUG",
+      "triage_tokens": 2244
+    },
+    {
+      "mutant": "archived_editable",
+      "description": "已归档文档仍可编辑",
+      "owner_suite": "doc_lifecycle",
+      "caught": true,
+      "caught_by": {
+        "doc_lifecycle": [
+          "test_tc_08_archived_document_cannot_be_edited"
+        ],
+        "admin_ops": [
+          "test_tc_16_archived_document_cannot_be_edited"
+        ]
+      },
+      "triage": "REAL_BUG",
+      "triage_tokens": 2430
+    },
+    {
+      "mutant": "draft_to_archived",
+      "description": "草稿可直接归档",
+      "owner_suite": "doc_lifecycle",
+      "caught": true,
+      "caught_by": {
+        "doc_lifecycle": [
+          "test_draft_cannot_skip_to_archived"
+        ],
+        "comment_share": [
+          "test_draft_cannot_skip_to_archived"
+        ]
+      },
+      "triage": "REAL_BUG",
+      "triage_tokens": 2381
+    },
+    {
+      "mutant": "non_owner_edit",
+      "description": "非所有者可修改他人文档",
+      "owner_suite": "doc_lifecycle",
+      "caught": true,
+      "caught_by": {
+        "doc_lifecycle": [
+          "test_tc_03_forbidden_users_cannot_edit",
+          "test_tc_09_nonowner_cannot_publish_confidential"
+        ]
+      },
+      "triage": "REAL_BUG",
+      "triage_tokens": 2816
+    },
+    {
+      "mutant": "deleted_doc_readable",
+      "description": "软删除的文档仍可读取",
+      "owner_suite": "doc_lifecycle",
+      "caught": true,
+      "caught_by": {
+        "doc_access": [
+          "test_tc_12_owner_and_admin_soft_delete"
+        ],
+        "doc_lifecycle": [
+          "test_tc_12_deleted_document_is_inaccessible",
+          "test_tc_13_batch_delete_authorized_documents"
+        ]
+      },
+      "triage": "REAL_BUG",
+      "triage_tokens": 2638
+    },
+    {
+      "mutant": "list_leaks_confidential",
+      "description": "文档列表泄露他人 confidential 文档",
+      "owner_suite": "doc_access",
+      "caught": true,
+      "caught_by": {
+        "doc_access": [
+          "test_tc_07_list_filters_unauthorized_documents"
+        ],
+        "doc_lifecycle": [
+          "test_other_confidential_document_not_disclosed"
+        ]
+      },
+      "triage": "REAL_BUG",
+      "triage_tokens": 2724
+    },
+    {
+      "mutant": "batch_delete_no_owner_check",
+      "description": "批量删除可删他人文档",
+      "owner_suite": "doc_lifecycle",
+      "caught": true,
+      "caught_by": {
+        "doc_access": [
+          "test_batch_delete_forbidden_rolls_back"
+        ],
+        "doc_lifecycle": [
+          "test_tc_14_batch_delete_forbidden_rolls_back"
+        ]
+      },
+      "triage": "REAL_BUG",
+      "triage_tokens": 2412
+    },
+    {
+      "mutant": "comment_xss_allowed",
+      "description": "评论不拦截 XSS 载荷",
+      "owner_suite": "comment_share",
+      "caught": true,
+      "caught_by": {
+        "comment_share": [
+          "test_tc_06_block_high_risk_script_payloads"
+        ]
+      },
+      "triage": "REAL_BUG",
+      "triage_tokens": 2455
+    },
+    {
+      "mutant": "comment_guest_allowed",
+      "description": "readonly_guest 可发表评论",
+      "owner_suite": "comment_share",
+      "caught": true,
+      "caught_by": {
+        "comment_share": [
+          "test_tc_02_readonly_guest_cannot_comment"
+        ]
+      },
+      "triage": "REAL_BUG",
+      "triage_tokens": 2339
+    },
+    {
+      "mutant": "import_negative_amount",
+      "description": "导入接受负数金额",
+      "owner_suite": "sheet_io",
+      "caught": true,
+      "caught_by": {
+        "sheet_io": [
+          "test_import_invalid_row_location",
+          "test_tc_06_invalid_amount_rejects_batch",
+          "test_tc_11_import_validating_to_terminal_state",
+          "test_tc_12_import_terminal_state_does_not_revert"
+        ]
+      },
+      "triage": "REAL_BUG",
+      "triage_tokens": 2921
+    },
+    {
+      "mutant": "import_formula_allowed",
+      "description": "导入不拦截公式注入",
+      "owner_suite": "sheet_io",
+      "caught": true,
+      "caught_by": {
+        "sheet_io": [
+          "test_tc_05_formula_prefixes_rejected"
+        ]
+      },
+      "triage": "REAL_BUG",
+      "triage_tokens": 2289
+    },
+    {
+      "mutant": "import_idempotency_broken",
+      "description": "相同 Idempotency-Key 重放会重复建表",
+      "owner_suite": "sheet_io",
+      "caught": true,
+      "caught_by": {
+        "sheet_io": [
+          "test_tc_02_inflight_duplicate_rejected",
+          "test_tc_03_completed_import_replayed",
+          "test_tc_04_same_key_changed_payload_rejected",
+          "test_tc_12_import_terminal_state_does_not_revert"
+        ]
+      },
+      "triage": "REAL_BUG",
+      "triage_tokens": 2681
+    },
+    {
+      "mutant": "export_unmasked_phone",
+      "description": "非所有者导出时手机号不脱敏",
+      "owner_suite": "sheet_io",
+      "caught": true,
+      "caught_by": {
+        "sheet_io": [
+          "test_tc_15_non_owner_and_guest_export_masked"
+        ]
+      },
+      "triage": "REAL_BUG",
+      "triage_tokens": 2168
+    },
+    {
+      "mutant": "share_confidential_allowed",
+      "description": "confidential 文档可创建分享",
+      "owner_suite": "comment_share",
+      "caught": true,
+      "caught_by": {
+        "comment_share": [
+          "test_tc_11_confidential_document_cannot_be_shared"
+        ]
+      },
+      "triage": "REAL_BUG",
+      "triage_tokens": 2437
+    },
+    {
+      "mutant": "share_draft_allowed",
+      "description": "草稿文档可创建分享",
+      "owner_suite": "comment_share",
+      "caught": true,
+      "caught_by": {
+        "comment_share": [
+          "test_tc_12_draft_document_cannot_be_shared",
+          "test_tc_13_archived_document_cannot_be_shared"
+        ]
+      },
+      "triage": "REAL_BUG",
+      "triage_tokens": 2679
+    },
+    {
+      "mutant": "audit_logs_open",
+      "description": "非管理员可查审计日志",
+      "owner_suite": "admin_ops",
+      "caught": true,
+      "caught_by": {
+        "admin_ops": [
+          "test_tc_02_non_admin_cannot_list_audit_logs"
+        ]
+      },
+      "triage": "REAL_BUG",
+      "triage_tokens": 2621
+    },
+    {
+      "mutant": "maintenance_ignored",
+      "description": "只读维护模式下成员仍可创建文档",
+      "owner_suite": "admin_ops",
+      "caught": true,
+      "caught_by": {
+        "admin_ops": [
+          "test_tc_05_admin_can_toggle_maintenance",
+          "test_tc_11_member_cannot_create_in_maintenance",
+          "test_tc_12_admin_cannot_create_in_maintenance"
+        ]
+      },
+      "triage": "REAL_BUG",
+      "triage_tokens": 3031
+    }
+  ],
+  "false_alarm_triage": [],
+  "ui_self_healing": {
+    "generation_tokens": 4736,
+    "smoke_passed": true,
+    "v1_passed": true,
+    "v2_before_heal_passed": false,
+    "triage": "SCRIPT_STALE",
+    "heal_sandbox_verified": true,
+    "heal_tokens": 4655,
+    "v2_after_heal_passed": true
+  },
+  "summary": {
+    "mutation_score": "20/20",
+    "mutation_score_rate": 1.0,
+    "caught_by_intended_suite": 20,
+    "missed": [],
+    "healthy_false_alarm_runs": "0/15",
+    "suites_green_on_healthy": 5,
+    "triage_real_bug_on_caught": "20/20",
+    "generated_cases_total": 74,
+    "tokens_total": 525907,
+    "wall_seconds": 3955.7
+  }
+}

@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>报销系统</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.6 system-ui, sans-serif; color: #1c1c1a; }
+  header { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; padding: 10px 16px; border-bottom: 1px solid #ddd; }
+  header b { margin-right: auto; }
+  main { max-width: 860px; margin: 0 auto; padding: 16px; }
+  input, select, textarea, button { font: inherit; padding: 6px 10px; max-width: 100%; }
+  form.edit { display: grid; gap: 12px; max-width: 460px; }
+  form.edit label { display: grid; gap: 4px; }
+  .bar { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+  .error { color: #b3261e; margin: 0; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { padding: 8px 6px; border-bottom: 1px solid #eee; text-align: left; overflow-wrap: anywhere; }
+  h1 { overflow-wrap: anywhere; }
+  dl { display: grid; grid-template-columns: 90px minmax(0, 1fr); gap: 8px; }
+  dd { margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+  #toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); padding: 8px 16px; background: #222; color: #fff; border-radius: 6px; }
+  form.wide { width: 720px; max-width: none; justify-items: end; }
+  form.wide label { width: 100%; }
+  @media (max-width: 600px) {
+    thead { display: none; }
+    tr { display: block; padding: 8px 0; border-bottom: 1px solid #ddd; }
+    td { display: inline-block; padding: 2px 8px 2px 0; border: 0; }
+  }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="toast" role="status" hidden></div>
+<script>
+const BUGS = new Set(__BUGS__);
+const app = document.getElementById('app');
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const yuan = (cents) => '¥' + (cents / 100).toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+let me = null;
+let filter = { status: '', q: '', page: 1 };
+
+function toast(text) {
+  const el = document.getElementById('toast');
+  el.textContent = text;
+  el.hidden = false;
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => (el.hidden = true), 4000);
+}
+async function api(path, body) {
+  const res = await fetch('/api' + path, body === undefined ? {} : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw Object.assign(new Error(typeof data.detail === 'string' ? data.detail : '填写的内容不符合要求'), { status: res.status });
+  return data;
+}
+
+function loginPage(message = '') {
+  app.innerHTML = `<main><h1>登录</h1><form class="edit" id="login">
+    <label>账号<input name="username" autocomplete="username" required></label>
+    <label>密码<input name="password" type="password" autocomplete="current-password" required></label>
+    <p class="error" role="alert">${esc(message)}</p><button>登录</button></form></main>`;
+  document.getElementById('login').onsubmit = async (e) => {
+    e.preventDefault();
+    try {
+      await api('/login', Object.fromEntries(new FormData(e.target)));
+      location.hash = '#/';
+      route();
+    } catch (err) {
+      e.target.querySelector('.error').textContent = err.message;
+    }
+  };
+}
+function frame(html) {
+  const todo = me.role === 'manager' ? `<span>待我审批 <strong id="todo">${me.todo}</strong></span>` : '';
+  app.innerHTML = `<header><b>报销系统</b>${todo}<span>${esc(me.name)}（${esc(me.dept)}）</span><button id="logout">退出</button></header><main>${html}</main>`;
+  document.getElementById('logout').onclick = async () => {
+    if (!BUGS.has('logout_keeps_data')) await api('/logout', {});
+    if (BUGS.has('logout_keeps_data')) {
+      history.pushState(null, '', '#/login');
+      return loginPage();
+    }
+    me = null;
+    history.replaceState(null, '', '#/login');
+    loginPage();
+  };
+}
+
+async function listPage() {
+  const q = BUGS.has('search_unescaped') ? filter.q : encodeURIComponent(filter.q);
+  const data = await api(`/expenses?status=${encodeURIComponent(filter.status)}&q=${q}&page=${filter.page}`);
+  const money = (c) => (BUGS.has('amount_drops_cents') ? '¥' + Math.floor(c / 100).toLocaleString('zh-CN') + '.00' : yuan(c));
+  const options = ['', '待审批', '已通过', '已驳回', '已撤回', '已打款'].map((s) => `<option value="${s}"${s === filter.status ? ' selected' : ''}>${s || '全部状态'}</option>`).join('');
+  frame(`<h1>报销单</h1><div class="bar"><button id="new">新建报销单</button>
+    <select id="status" aria-label="状态">${options}</select>
+    <form id="search"><input id="q" aria-label="搜索标题" placeholder="搜索标题" value="${esc(filter.q)}"> <button>搜索</button></form></div>
+    ${data.items.length ? `<table><thead><tr><th>单号</th><th>标题</th><th>申请人</th><th>金额</th><th>消费日期</th><th>状态</th></tr></thead><tbody>
+    ${data.items.map((i) => `<tr><td><a href="#/e/${i.id}">${i.id}</a></td><td>${esc(i.title)}</td><td>${esc(i.owner_name)}</td><td>${money(i.cents)}</td><td>${i.day}</td><td>${i.status}</td></tr>`).join('')}
+    </tbody></table>` : '<p>没有符合条件的报销单</p>'}
+    <p>共 ${data.count} 张，合计 <strong id="total">${yuan(data.total_cents)}</strong></p>
+    <div class="bar"><button id="prev"${filter.page <= 1 ? ' disabled' : ''}>上一页</button><span>第 ${filter.page} / ${data.pages} 页</span>
+    <button id="next"${filter.page >= data.pages ? ' disabled' : ''}>下一页</button></div>`);
+  const go = (change) => { filter = { ...filter, ...change }; void listPage(); };
+  const first = BUGS.has('filter_keeps_page') ? {} : { page: 1 };
+  document.getElementById('new').onclick = () => (location.hash = '#/new');
+  document.getElementById('status').onchange = (e) => go({ status: e.target.value, ...first });
+  document.getElementById('search').onsubmit = (e) => { e.preventDefault(); go({ q: document.getElementById('q').value, ...first }); };
+  document.getElementById('prev').onclick = () => go({ page: filter.page - 1 });
+  document.getElementById('next').onclick = () => go({ page: filter.page + 1 });
+}
+
+function problem(v) {
+  if (!v.title.trim()) return '请填写标题';
+  if ([...v.title.trim()].length > 40) return '标题最多 40 字';
+  if (!/^-?\d+(\.\d{1,2})?$/.test(v.amount.trim())) return '金额要填数字，最多两位小数';
+  if (Number(v.amount) <= 0) return '金额要大于 0';
+  if (Number(v.amount) > 50000) return BUGS.has('limit_silent') ? ' ' : '金额不能超过 50,000 元';
+  if (!v.day) return '请选择消费日期';
+  const now = new Date();
+  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  if (v.day > today) return '消费日期不能晚于今天';
+  if ([...v.note].length > 200) return '说明最多 200 字';
+  return '';
+}
+function newPage() {
+  frame(`<h1>新建报销单</h1><form class="edit${BUGS.has('mobile_overflow') ? ' wide' : ''}" id="edit" novalidate>
+    <label>标题<input name="title"></label><label>金额（元）<input name="amount" inputmode="decimal"></label>
+    <label>消费日期<input name="day" type="date"></label><label>说明<textarea name="note" rows="3"></textarea></label>
+    <p class="error" role="alert"></p><button id="submit">提交</button></form><p><a href="#/">返回列表</a></p>`);
+  document.getElementById('edit').onsubmit = async (e) => {
+    e.preventDefault();
+    const form = e.target, button = document.getElementById('submit'), error = form.querySelector('.error');
+    const v = Object.fromEntries(new FormData(form));
+    error.textContent = problem(v);
+    if (problem(v)) return;
+    if (!BUGS.has('double_submit')) button.disabled = true;
+    try {
+      const made = await api('/expenses', { ...v, amount: Number(v.amount) });
+      toast('已提交');
+      location.hash = `#/e/${made.id}`;
+    } catch (err) {
+      button.disabled = false;
+      if (BUGS.has('server_error_clears_form')) form.reset();
+      if (!BUGS.has('server_error_silent')) error.textContent = err.message;
+    }
+  };
+}
+
+function shownDay(day) {
+  if (!BUGS.has('date_shift')) return day;
+  const d = new Date(`${day}T00:00:00+08:00`);
+  return d.toISOString().slice(0, 10);
+}
+async function detailPage(id, fresh) {
+  const i = fresh ?? (await api(`/expenses/${encodeURIComponent(id)}`));
+  const NAMES = { approve: '通过', reject: '驳回', withdraw: '撤回', pay: '标记已打款' };
+  const note = BUGS.has('no_note_crash') && !i.note ? i.memo.trim() : i.note;
+  frame(`<h1>报销单 ${i.id}</h1><dl><dt>标题</dt><dd id="d-title">${BUGS.has('title_as_html') ? i.title : esc(i.title)}</dd><dt>申请人</dt><dd>${esc(i.owner_name)}（${esc(i.dept)}）</dd>
+    <dt>金额</dt><dd>${yuan(i.cents)}</dd><dt>消费日期</dt><dd>${shownDay(i.day)}</dd><dt>说明</dt><dd>${esc(note || '无')}</dd><dt>状态</dt><dd id="d-status">${i.status}</dd>
+    ${i.reason ? `<dt>驳回原因</dt><dd>${esc(i.reason)}</dd>` : ''}</dl>
+    ${i.can.includes('reject') ? '<label>驳回原因 <input id="reason" maxlength="200"></label>' : ''}
+    <p class="error" role="alert"></p><div class="bar">${i.can.map((a) => `<button data-act="${a}">${NAMES[a]}</button>`).join('')}</div>
+    <p><a href="#/" id="back">返回列表</a></p>`);
+  if (BUGS.has('back_loses_filter')) document.getElementById('back').onclick = () => { filter = { status: '', q: '', page: 1 }; };
+  app.querySelectorAll('[data-act]').forEach((b) => (b.onclick = () => void act(i, b.dataset.act)));
+}
+async function act(i, action) {
+  const error = app.querySelector('main .error');
+  const reason = document.getElementById('reason')?.value.trim() ?? '';
+  if (action === 'reject' && !reason && !BUGS.has('reject_without_reason')) { error.textContent = '请填写驳回原因'; return; }
+  if (action === 'withdraw' && !confirm('确定撤回这张报销单吗？') && !BUGS.has('cancel_still_withdraws')) return;
+  try {
+    const done = await api(`/expenses/${i.id}/actions`, { action, reason });
+    toast('操作成功');
+    if (!BUGS.has('badge_stale')) me = await api('/me');
+    if (!BUGS.has('stale_after_action')) await detailPage(i.id, done);
+    else if (document.getElementById('todo')) document.getElementById('todo').textContent = me.todo;
+  } catch (err) {
+    if (err.status !== 409) { error.textContent = err.message; return; }
+    if (BUGS.has('conflict_silent')) return;
+    me = await api('/me');
+    await detailPage(i.id);
+    app.querySelector('main .error').textContent = '这张单子已经被处理过了';
+  }
+}
+
+async function route() {
+  const hash = location.hash || '#/';
+  try {
+    me = await api('/me');
+    const m = /^#\/e\/(.+)$/.exec(hash);
+    if (m) await detailPage(decodeURIComponent(m[1]));
+    else if (hash === '#/new') newPage();
+    else await listPage();
+  } catch (err) {
+    if (err.status === 401) return loginPage();
+    if (!err.status) { app.innerHTML = ''; throw err; }
+    frame(`<h1>打不开</h1><p class="error" role="alert">${esc(err.message)}</p><p><a href="#/">返回列表</a></p>`);
+  }
+}
+addEventListener('hashchange', route);
+addEventListener('popstate', () => location.hash === '#/login' || route());
+route();
+</script>
+</body>
+</html>

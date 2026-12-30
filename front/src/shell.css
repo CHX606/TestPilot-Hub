@@ -1,0 +1,353 @@
+/* 框架：左侧栏、页面。白底加浅灰侧栏，靠留白和底色分区，少描边 */
+
+.app {
+  display: grid;
+  grid-template-columns: 232px minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  height: 100%;
+  background: var(--bg);
+}
+.btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* ===== 左侧栏 ===== */
+.rail {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-right: 1px solid var(--line);
+  background: var(--side);
+}
+.rail-top {
+  display: grid;
+  gap: 18px;
+  padding: 20px 14px 10px;
+}
+.rail-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 6px;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.rail-label {
+  color: var(--ink-3);
+  font-size: 12px;
+}
+.rail-target {
+  border-radius: 10px;
+  background: var(--bg);
+  box-shadow: var(--lift);
+}
+.rail-target:hover,
+.rail-target[data-open] {
+  box-shadow: var(--lift-more);
+}
+.rail-target button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+.rail-now {
+  height: 40px;
+  padding: 0 12px;
+  border-radius: 10px;
+}
+.rail-now svg {
+  flex: none;
+  margin-left: auto;
+  color: var(--ink-3);
+  transition: transform 0.18s;
+}
+.rail-now[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+.rail-systems {
+  padding: 6px;
+  border-top: 1px solid var(--line);
+  animation: rail-unfold 0.16s ease-out;
+}
+@keyframes rail-unfold {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+.rail-systems ul {
+  max-height: 264px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+.rail-systems button {
+  min-height: 34px;
+  padding: 0 8px;
+  border-radius: 7px;
+  color: var(--ink-2);
+}
+.rail-systems button:hover {
+  background: var(--hover);
+  color: var(--ink);
+}
+.rail-systems .rail-name {
+  flex: 1;
+  font-weight: 500;
+}
+.rail-systems [aria-current] {
+  color: var(--ink);
+}
+.rail-systems svg {
+  flex: none;
+}
+.rail-systems .rail-manage {
+  margin-top: 4px;
+  font-size: 13px;
+}
+.rail-name {
+  overflow: hidden;
+  font-size: 13.5px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rail-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ok);
+}
+.rail-dot.bad {
+  background: var(--danger);
+}
+.rail-nav {
+  display: grid;
+  align-content: start;
+  gap: 18px;
+  flex: 1;
+  min-height: 0;
+  padding: 10px 14px;
+  overflow-y: auto;
+}
+.rail-group {
+  display: grid;
+  gap: 2px;
+}
+.rail-group > .rail-label {
+  padding: 0 10px 4px;
+}
+.rail-nav button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 36px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--r);
+  background: none;
+  color: var(--ink-2);
+  text-align: left;
+  cursor: pointer;
+}
+.rail-nav button:hover {
+  background: var(--hover);
+  color: var(--ink);
+}
+.rail-nav button[aria-current='page'] {
+  background: var(--primary-soft);
+  color: var(--primary-text);
+  font-weight: 600;
+}
+.rail-count {
+  min-width: 20px;
+  margin-left: auto;
+  padding: 0 6px;
+  border-radius: 10px;
+  background: var(--warn-soft);
+  color: var(--warn);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 20px;
+  text-align: center;
+}
+.rail-tools {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 10px 12px 14px;
+}
+.rail-tools > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+.rail-tools .user-btn {
+  width: 100%;
+}
+.rail-tools .user-btn .user-role,
+.rail-tools .user-chev {
+  display: none;
+}
+.rail-tools .user-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.rail-tools .icon-btn {
+  width: 30px;
+  color: var(--ink-3);
+}
+.rail-tools .menu {
+  top: auto;
+  bottom: calc(100% + 8px);
+  left: 0;
+  right: auto;
+}
+
+/* ===== 页面 ===== */
+.app > .fatal,
+.app > .page-loading,
+.app > main {
+  grid-column: 2;
+}
+.app > .page-wrap {
+  position: relative;
+  padding: 32px 40px 72px;
+  scrollbar-gutter: stable;
+}
+.page-wrap .page {
+  max-width: 1160px;
+  margin: 0;
+  gap: 36px;
+}
+/* 标题到第一块内容的距离，各页一致 */
+.page-wrap .page-head {
+  margin-bottom: -12px;
+}
+.page-head h1,
+.desk-head h1 {
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.seg {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 9px;
+  background: var(--hover);
+}
+.seg button {
+  height: 28px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  color: var(--ink-2);
+  font-size: 13px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.seg button:hover {
+  color: var(--ink);
+}
+.seg button[aria-checked='true'],
+.seg button[aria-pressed='true'] {
+  background: var(--thumb);
+  color: var(--ink);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgb(16 24 48 / 0.14);
+}
+
+/* ===== 手机：上面一条，导航落到底部 ===== */
+@media (max-width: 760px) {
+  .app {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+  }
+  .rail {
+    display: contents;
+  }
+  .rail-top {
+    grid-area: 1 / 1;
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--line);
+    background: var(--bg);
+  }
+  .rail-target,
+  .rail-group > .rail-label {
+    display: none;
+  }
+  .rail-tools {
+    z-index: 5;
+    grid-area: 1 / 1;
+    align-self: center;
+    justify-self: end;
+    padding: 6px 10px;
+  }
+  .rail-tools .user-btn .user-text {
+    display: none;
+  }
+  .rail-tools .menu {
+    position: fixed;
+    top: 56px;
+    right: 10px;
+    bottom: auto;
+    left: auto;
+  }
+  .app > .fatal,
+  .app > .page-loading,
+  .app > main {
+    grid-area: 2 / 1;
+  }
+  .app > .page-wrap {
+    padding: 20px 16px 40px;
+  }
+  .rail-nav {
+    grid-area: 3 / 1;
+    display: flex;
+    gap: 0;
+    padding: 6px max(6px, env(safe-area-inset-left, 0px)) calc(6px + env(safe-area-inset-bottom, 0px));
+    border-top: 1px solid var(--line);
+    background: var(--bg);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  /* 七个入口平分一行，不用左右滑才看得到最后两个 */
+  .rail-group,
+  .rail-nav button {
+    display: flex;
+    flex: 1;
+  }
+  .rail-group:first-child {
+    flex: 1.5;
+  }
+  .rail-nav button {
+    position: relative;
+    flex-direction: column;
+    justify-content: center;
+    gap: 2px;
+    width: 100%;
+    padding: 0;
+    height: 48px;
+    font-size: 11px;
+    white-space: nowrap;
+  }
+  .rail-count {
+    position: absolute;
+    top: 0;
+    right: 4px;
+    min-width: 16px;
+    line-height: 16px;
+  }
+}

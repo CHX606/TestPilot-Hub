@@ -1,0 +1,157 @@
+{
+  "mode": "suite",
+  "model": "gpt-6.1-terra",
+  "rounds": {
+    "A": {
+      "suites": [
+        {
+          "title": "预订与审批",
+          "tests": 7,
+          "reported": [],
+          "false_alarms": [],
+          "found": {},
+          "guards": {
+            "test_tc_02_business_hours_and_adjacent_slots": [
+              "overlap_adjacent"
+            ],
+            "test_tc_06_concurrent_slot_claims_have_one_winner": [
+              "double_booking_race"
+            ],
+            "test_tc_14_booking_edit_permissions": [
+              "patch_not_owner"
+            ]
+          },
+          "unexplained": [],
+          "thrown_away_as_wrong": [
+            "拒绝不合规预订时间",
+            "拒绝超容量及停用房间预订",
+            "管理员启停房间及容量边界",
+            "有效预订占用时段",
+            "同键更换预订内容",
+            "旧版本修改不得覆盖",
+            "私密预订对无权者不泄露"
+          ],
+          "tokens": 130779,
+          "seconds": 335
+        },
+        {
+          "title": "计费与对账",
+          "tests": 14,
+          "reported": [
+            "test_booking_patch_cannot_change_billing_fields",
+            "test_repeated_cancel_or_reject_no_duplicate_refund",
+            "test_tc_02_cross_department_financial_data_denied",
+            "test_tc_13_cancellation_refund_time_boundary",
+            "test_tc_14_reconcile_balance_and_ledger",
+            "test_tc_15_non_owner_cannot_cancel",
+            "test_tc_16_unauthorized_approval_and_rejection_denied"
+          ],
+          "false_alarms": [
+            "test_booking_patch_cannot_change_billing_fields",
+            "test_tc_13_cancellation_refund_time_boundary",
+            "test_tc_14_reconcile_balance_and_ledger",
+            "test_tc_15_non_owner_cannot_cancel",
+            "test_tc_16_unauthorized_approval_and_rejection_denied"
+          ],
+          "found": {
+            "test_repeated_cancel_or_reject_no_duplicate_refund": [
+              "double_refund"
+            ],
+            "test_tc_02_cross_department_financial_data_denied": [
+              "ledger_cross_dept"
+            ]
+          },
+          "guards": {
+            "test_coupon_booking_refund_not_above_paid_amount": [
+              "ledger_missing_refund"
+            ],
+            "test_repeated_cancel_or_reject_no_duplicate_refund": [
+              "double_refund"
+            ],
+            "test_tc_02_cross_department_financial_data_denied": [
+              "ledger_cross_dept"
+            ]
+          },
+          "unexplained": [],
+          "thrown_away_as_wrong": [],
+          "tokens": 76893,
+          "seconds": 272
+        },
+        {
+          "title": "可见范围与列表",
+          "tests": 13,
+          "reported": [],
+          "false_alarms": [],
+          "found": {},
+          "guards": {
+            "test_tc_04_private_availability_is_redacted": [
+              "private_title_in_availability"
+            ],
+            "test_tc_16_disabled_room_rejects_new_bookings": [
+              "disabled_room_bookable"
+            ],
+            "test_user_email_visibility": [
+              "email_exposed"
+            ]
+          },
+          "unexplained": [],
+          "thrown_away_as_wrong": [
+            "列表不泄露私密预订内容",
+            "移出参会人后失去私密访问权",
+            "跨部门人员不能查看余额和流水",
+            "用量报表只统计有效预订",
+            "按房间状态和本人筛选",
+            "分页及筛选总数正确",
+            "无权者的列表和占用情况显示已占用"
+          ],
+          "tokens": 125890,
+          "seconds": 341
+        }
+      ],
+      "tokens": 333562,
+      "found": [
+        "double_refund",
+        "ledger_cross_dept"
+      ],
+      "guards": [
+        "disabled_room_bookable",
+        "double_booking_race",
+        "double_refund",
+        "email_exposed",
+        "ledger_cross_dept",
+        "ledger_missing_refund",
+        "overlap_adjacent",
+        "patch_not_owner",
+        "private_title_in_availability"
+      ],
+      "false_alarms": 5,
+      "planted": 19,
+      "missed": [
+        "approve_own",
+        "capacity_plus_one",
+        "coupon_not_returned",
+        "coupon_threshold",
+        "half_hour_floor",
+        "idem_body_changed",
+        "overlap_adjacent",
+        "overlap_ignores_pending",
+        "past_booking",
+        "patch_ignores_version",
+        "patch_mass_assign",
+        "private_title_in_list",
+        "reject_no_refund",
+        "removed_participant_access",
+        "report_counts_cancelled",
+        "total_ignores_filter",
+        "tz_dropped"
+      ]
+    }
+  },
+  "summary": {
+    "found": 2,
+    "planted": 19,
+    "false_alarms": 5,
+    "tokens": 333562,
+    "seconds": 3151
+  }
+}

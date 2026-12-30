@@ -1,0 +1,30 @@
+{
+  "benchmark": "phase2_redis_lua_account_pool_stress",
+  "measured_at": "2026-12-02T10:50:04.121183+00:00",
+  "redis_url": "redis://127.0.0.1:16379/0",
+  "parameters": {
+    "concurrent_workers": 24,
+    "loops_per_worker": 10,
+    "expected_total_leases": 240,
+    "account_pool_size": 4,
+    "contention_ratio": "24:4",
+    "lease_ttl_ms": 450
+  },
+  "results": {
+    "completed_leases": 240,
+    "overlap_violations": 0,
+    "forged_release_attempts_blocked": 24,
+    "total_wall_time_ms": 7384.99,
+    "throughput_leases_per_sec": 32.5,
+    "acquire_wait_mean_ms": 364.1,
+    "acquire_wait_p50_ms": 6.72,
+    "acquire_wait_p95_ms": 3021.78,
+    "crash_ttl_recovery_ms": 367.19,
+    "per_account_lease_distribution": {
+      "stress_user_01": 69,
+      "stress_user_02": 63,
+      "stress_user_03": 59,
+      "stress_user_04": 49
+    }
+  }
+}

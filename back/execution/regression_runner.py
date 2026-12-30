@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import re
 import os
 from pathlib import Path
 import signal
@@ -23,6 +24,7 @@ from typing import Any
 from back.core.paths import load_project_env
 from back.execution.account_pool import AccountLease, AccountPoolService
 from back.execution.isolation import TestIsolationCoordinator
+from back.core.target_profile import load_profile
 from back.infrastructure.persistence.hub_store import TestPilotStore
 
 load_project_env()
@@ -177,13 +179,8 @@ def tp_run_prefix() -> str:
 
 @pytest.fixture()
 def tp_tokens() -> dict[str, str]:
-    return {
-        "primary": os.environ["TP_PRIMARY_TOKEN"],
-        "admin": os.environ["TP_ADMIN_TOKEN"],
-        "member_a": os.environ["TP_MEMBER_A_TOKEN"],
-        "member_b": os.environ["TP_MEMBER_B_TOKEN"],
-        "readonly_guest": os.environ["TP_GUEST_TOKEN"],
-    }
+    # 角色由被测系统配置决定（演示应用是 admin / member_a / member_b / readonly_guest）
+    return json.loads(os.environ["TP_TOKENS_JSON"])
 
 
 @pytest.fixture()
@@ -250,6 +247,32 @@ def tp_page():
 '''
 
 
+
+ALL_POOL_ROLES = ("admin", "member_a", "member_b", "readonly_guest")  # 内置演示应用的角色
+_LITERAL_TOKEN = re.compile(r"""tp_tokens\s*\[\s*['"](\w+)['"]\s*\]""")
+_DEF_PARAM = re.compile(r"def\s+\w+\s*\([^)]*\btp_tokens\b")
+
+
+def roles_needed(script_code: str, role_required: str, all_roles: tuple[str, ...] | list[str] = ALL_POOL_ROLES) -> list[str]:
+    """脚本真正用到的测试账号角色（按固定顺序借，避免两次运行互相卡住）。
+
+    每种角色只有几个测试账号，原来每跑一次都把四种各借一个，整个系统同时只能跑两次回归。
+    现在只借脚本里用 tp_tokens['角色'] 写到的；看不出来（比如用变量取）时保守地全借。
+    """
+    total = len(re.findall(r"\btp_tokens\b", script_code))
+    literal = _LITERAL_TOKEN.findall(script_code)
+    params = len(_DEF_PARAM.findall(script_code))
+    if total > len(literal) + params:
+        roles = {role_required, *all_roles}
+    else:
+        roles = {role_required} | {r for r in literal if r in all_roles}
+    return sorted(roles)
+
+
+def _token(leases: dict[str, Any], role: str) -> str:
+    lease = leases.get(role)
+    return lease.static_token if lease is not None else ""
+
 class DeterministicRegressionRunner:
     """零 Token 确定性脚本执行器（含敏感环境变量清洗与进程树超时强杀）。"""
 
@@ -278,24 +301,38 @@ class DeterministicRegressionRunner:
         exclusive_env: bool = False,
         holder_id: str = "ci-runner",
         timeout_s: float | None = None,
+        tenant_id: str = "default",
     ) -> dict[str, Any]:
         """在隔离临时目录执行 pytest 脚本，清洗敏感环境变量、强制超时保护并执行数据清理。"""
-        await self.account_pool.seed_accounts()
+        profile = load_profile(self.store, tenant_id)
         cleanup_logs: list[dict[str, Any]] = []
         effective_timeout = float(timeout_s if timeout_s is not None else self.default_timeout_s)
+        if role_required not in profile.role_keys:
+            role_required = profile.primary_role
 
-        roles_to_lease = sorted({role_required, "admin", "member_a", "member_b", "readonly_guest"})
+        roles_to_lease = roles_needed(script_code, role_required, profile.role_keys)
         leases: dict[str, AccountLease] = {}
+        tokens: dict[str, str] = {}
 
         started = perf_counter()
         try:
-            for r_name in roles_to_lease:
-                leases[r_name] = await self.account_pool.acquire(
-                    r_name, holder_id=f"{holder_id}:{r_name}", ttl_ms=25_000, wait_timeout_s=15.0
-                )
+            if profile.custom:
+                # 用户自己的系统：每个角色一个固定令牌，直接用，不经过演示账号池
+                tokens = {r: profile.tokens().get(r, "") for r in roles_to_lease}
+            else:
+                await self.account_pool.seed_accounts()
+                for r_name in roles_to_lease:
+                    leases[r_name] = await self.account_pool.acquire(
+                        r_name, holder_id=f"{holder_id}:{r_name}", ttl_ms=25_000, wait_timeout_s=15.0
+                    )
+                tokens = {r: _token(leases, r) for r in roles_to_lease}
 
             async with self.isolation.isolated_run(
-                exclusive_env=exclusive_env, cleanup_logs=cleanup_logs
+                exclusive_env=exclusive_env,
+                cleanup_logs=cleanup_logs,
+                # 演示应用沿用调用方给隔离器的地址；只有用户自己的系统才按配置走
+                base_url=profile.base_url if profile.custom else None,
+                cleanup_path=profile.cleanup_path,
             ) as iso_ctx:
                 with tempfile.TemporaryDirectory(prefix="tp_exec_") as tmp_dir_str:
                     tmp_dir = Path(tmp_dir_str)
@@ -304,7 +341,9 @@ class DeterministicRegressionRunner:
                         script_code, encoding="utf-8"
                     )
 
-                    primary_lease = leases[role_required]
+                    # 脚本没用到的角色不借号，对应令牌留空
+                    all_tokens = {r: tokens.get(r, "") for r in profile.role_keys}
+                    all_tokens["primary"] = tokens.get(role_required, "")
                     env = build_sanitized_subprocess_env(
                         {
                             "PYTHONIOENCODING": "utf-8",
@@ -312,11 +351,7 @@ class DeterministicRegressionRunner:
                             "TP_ARTIFACTS_DIR": str(tmp_dir),
                             "TP_BASE_URL": iso_ctx.target_base_url,
                             "TP_RUN_PREFIX": iso_ctx.run_prefix,
-                            "TP_PRIMARY_TOKEN": primary_lease.static_token,
-                            "TP_ADMIN_TOKEN": leases["admin"].static_token,
-                            "TP_MEMBER_A_TOKEN": leases["member_a"].static_token,
-                            "TP_MEMBER_B_TOKEN": leases["member_b"].static_token,
-                            "TP_GUEST_TOKEN": leases["readonly_guest"].static_token,
+                            "TP_TOKENS_JSON": json.dumps(all_tokens),
                         }
                     )
 
@@ -359,7 +394,7 @@ class DeterministicRegressionRunner:
                         "duration_ms": duration_ms,
                         "llm_tokens_used": 0,
                         "run_prefix": iso_ctx.run_prefix,
-                        "account_leased": primary_lease.username,
+                        "account_leased": leases[role_required].username if role_required in leases else role_required,
                         "stdout": stdout[-6000:],
                         "stderr": stderr[-4000:],
                         "http_snapshots": http_snapshots,
@@ -385,6 +420,7 @@ class DeterministicRegressionRunner:
             role_required=suite["role_required"],
             exclusive_env=bool(suite["exclusive_env"]),
             holder_id=f"suite:{suite_id}",
+            tenant_id=suite["tenant_id"],
         )
         return self.store.record_regression_run(
             {

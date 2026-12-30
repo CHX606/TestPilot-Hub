@@ -1,0 +1,11 @@
+{
+  "base_url": "http://127.0.0.1:18080",
+  "web_url": "http://127.0.0.1:18080/",
+  "docs": ["docs.md"],
+  "openapi": "openapi.json",
+  "depth": "normal",
+  "accounts": [
+    {"role": "alice", "description": "普通用户，项目所有者", "username": "alice", "password": "测试密码", "token": "接口令牌，只填令牌本身，请求头怎么写会自己认；只测网页可以不填"},
+    {"role": "bob", "description": "普通用户，和 alice 没有关系", "username": "bob", "password": "测试密码", "token": ""}
+  ]
+}

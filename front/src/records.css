@@ -1,0 +1,339 @@
+/* 套件和回归：记录列表、打开一条后的整页 */
+
+/* ===== 记录列表：一行一条 ===== */
+.ledger,
+.members,
+.audit {
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg);
+  list-style: none;
+}
+.members {
+  overflow: visible;
+}
+.members,
+.audit {
+  padding: 0 18px;
+}
+.ledger:empty {
+  display: none;
+}
+.ledger li + li {
+  border-top: 1px solid var(--line);
+}
+.members > :last-child,
+.audit > :last-child {
+  border-bottom: 0;
+}
+.ledger button {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 110px 70px 90px 90px;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  padding: 14px 18px;
+  border: 0;
+  background: none;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+.ledger button:hover {
+  background: var(--side);
+}
+.ledger .pill {
+  justify-self: start;
+}
+.ledger-title {
+  font-size: 14.5px;
+  font-weight: 600;
+}
+
+/* ===== 知识库：三种资料各一栏 ===== */
+.shelves {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+.shelf {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.shelf header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 34px;
+}
+.shelf h2 {
+  font-size: 15px;
+  font-weight: 600;
+}
+.shelf label.btn {
+  cursor: pointer;
+}
+.shelf p {
+  margin: 0;
+  font-size: 13px;
+}
+.shelf ul {
+  max-height: 260px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+.shelf li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 0;
+  border-top: 1px solid var(--line);
+  font-size: 13.5px;
+}
+.shelf li svg {
+  color: var(--ink-3);
+}
+.shelf li span:nth-child(2) {
+  overflow-wrap: anywhere;
+}
+.upload-ask {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+  padding: 14px 18px;
+  border-radius: 12px;
+  background: var(--warn-soft);
+}
+/* ===== 套件：标题和操作 ===== */
+.suite-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px 24px;
+  padding: 10px 0 6px;
+}
+.suite-title {
+  display: grid;
+  gap: 4px;
+}
+.suite-head > .review-note,
+.suite-head > .smoke-warning {
+  grid-column: 1 / -1;
+}
+
+/* ===== 打开一条后的整页 ===== */
+.sheet {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  max-width: 880px;
+}
+.sheet-back {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 6px;
+  margin-left: -8px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: var(--r);
+  background: none;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+.sheet-back:hover {
+  background: var(--hover);
+  color: var(--ink);
+}
+.sheet .thread-head {
+  padding: 14px 0 18px;
+}
+.sheet .thread-scroll {
+  padding: 14px 0 36px;
+  overflow: visible;
+}
+.sheet .thread-title-row {
+  align-items: center;
+}
+.sheet .thread-title-row h1 {
+  font-size: 24px;
+  font-weight: 700;
+}
+.sheet .doc {
+  max-width: none;
+}
+.sheet .new-task {
+  max-width: none;
+  padding: 14px 0;
+}
+.sheet.wide {
+  max-width: 1560px;
+}
+.suite-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 400px;
+  align-items: start;
+  gap: 56px;
+  margin-top: 10px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.suite-side {
+  display: grid;
+  gap: 28px;
+  min-width: 0;
+  padding: 14px 0 36px;
+}
+.suite-side p {
+  margin: 0;
+}
+@media (max-width: 1180px) {
+  .suite-body {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+}
+/* ===== 折叠的次要内容 ===== */
+.folded {
+  border-radius: 12px;
+  background: var(--side);
+}
+.folded summary {
+  padding: 13px 18px;
+  color: var(--ink-2);
+  font-size: 14px;
+  font-weight: 400;
+  cursor: pointer;
+}
+.folded > p,
+.folded > ul {
+  margin: 0;
+  padding: 0 18px 14px;
+  list-style: none;
+}
+.folded li button {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  padding: 11px 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+.folded li button:hover span:first-child {
+  color: var(--primary-text);
+}
+
+.search {
+  height: 34px;
+  background: var(--hover);
+}
+
+/* ===== 上次没测全 ===== */
+.hunt-trouble {
+  flex: 1 1 100%;
+  padding: 12px 18px;
+  border-radius: 12px;
+  background: var(--warn-soft);
+}
+.hunt-trouble strong {
+  color: var(--warn);
+}
+.hunt-trouble ul {
+  margin: 4px 0 0;
+  padding-left: 20px;
+  line-height: 1.8;
+}
+
+/* ===== 没测到的规则 ===== */
+.missed {
+  flex: 1 1 100%;
+  padding: 16px 18px;
+  border-radius: 12px;
+  background: var(--side);
+}
+.missed p {
+  margin: 0;
+}
+.missed ul {
+  max-height: 260px;
+  margin: 10px 0 14px;
+  padding-left: 20px;
+  overflow-y: auto;
+  color: var(--ink-2);
+  line-height: 1.8;
+}
+
+@media (max-width: 760px) {
+  .suite-head,
+  .shelves {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ledger button {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 6px 12px;
+  }
+  .ledger-title {
+    grid-column: 1 / -1;
+  }
+  .ledger button > :nth-child(4) {
+    display: none;
+  }
+  .ledger button > :last-child {
+    text-align: right;
+  }
+}
+
+/* ===== Bug 复查的结果 ===== */
+.bug-run {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.bug-run li + li {
+  border-top: 1px solid var(--line);
+}
+.bug-run button {
+  display: grid;
+  grid-template-columns: 80px minmax(0, 1fr);
+  gap: 12px;
+  width: 100%;
+  padding: 12px 8px;
+  border: 0;
+  background: none;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+.bug-run button:hover {
+  background: var(--side);
+}
+.bug-run-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: start;
+  color: var(--danger);
+  font-weight: 600;
+}
+.bug-run-state[data-tone='ok'] {
+  color: var(--ok);
+}
+.bug-run-state[data-tone='attention'] {
+  color: var(--warn);
+}

@@ -1,0 +1,396 @@
+/* 问题详情：从卡片放大成整页，盖在看板上面 */
+
+.bug-page {
+  position: fixed;
+  inset: 0;
+  z-index: 15;
+  overflow-y: auto;
+  background: var(--bg);
+  outline: none;
+  view-transition-name: grow; /* 和 grow.ts 里的 NAME 是同一个 */
+}
+.bug-page header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 28px;
+  border-bottom: 1px solid var(--line);
+  background: var(--bg);
+}
+.finding-id,
+.finding-at,
+.finding-meta {
+  color: var(--ink-3);
+  font-size: 13px;
+}
+.finding-id,
+.finding-at {
+  white-space: nowrap;
+}
+.finding-tools {
+  display: flex;
+  align-items: center;
+  margin-left: auto;
+}
+.finding-at {
+  margin: 0 6px 0 10px;
+}
+.finding-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  align-items: start;
+  gap: 64px;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 36px 40px 72px;
+}
+.finding-main,
+.finding-side {
+  display: grid;
+  align-content: start;
+  gap: 24px;
+  min-width: 0;
+}
+.finding-side {
+  position: sticky;
+  top: 94px;
+  gap: 20px;
+}
+.finding-body p {
+  margin: 0;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+.finding-body h2 {
+  margin-top: -8px;
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+}
+.finding-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+/* 垫一层实底，不然半透明的整页会和后面的看板叠在一起 */
+::view-transition-group(grow) {
+  overflow: clip;
+  border-radius: 12px;
+  background: var(--bg);
+  box-shadow: var(--shadow);
+  animation-duration: 0.34s;
+  animation-timing-function: cubic-bezier(0.2, 0, 0, 1);
+}
+/* 整页跟着宽度缩放，只露出上半截；卡片上的字保持原来大小，不然会被放大成一层虚影 */
+::view-transition-old(grow),
+::view-transition-new(grow) {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+  animation-duration: 0.12s;
+  animation-fill-mode: both;
+}
+:root:not([data-shrinking])::view-transition-old(grow),
+:root[data-shrinking]::view-transition-new(grow) {
+  object-fit: none;
+  object-position: left top;
+}
+/* 退回时先缩小，快到位了再换成卡片上的字 */
+:root[data-shrinking]::view-transition-old(grow),
+:root[data-shrinking]::view-transition-new(grow) {
+  animation-delay: 0.18s;
+}
+
+/* ===== 内容 ===== */
+.finding-main .bug-impact {
+  margin-top: -14px;
+  color: var(--ink-2);
+  font-size: 16px;
+}
+.bug-callout {
+  padding: 12px 16px;
+  border-radius: 10px;
+  background: var(--warn-soft);
+}
+.bug-callout strong {
+  display: block;
+  color: var(--warn);
+  font-size: 13px;
+}
+.bug-compare {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-spacing: 0;
+  border-radius: 12px;
+  overflow: hidden;
+  table-layout: fixed;
+}
+.bug-compare th,
+.bug-compare td {
+  padding: 13px 16px;
+  text-align: left;
+  vertical-align: top;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.bug-compare thead th {
+  padding: 9px 16px;
+  background: var(--side);
+  color: var(--ink-3);
+  font-size: 13px;
+  font-weight: 400;
+}
+.bug-compare thead th:first-child {
+  width: 44%;
+}
+.bug-compare tbody > tr > * {
+  border-top: 1px solid var(--line);
+}
+.bug-compare tbody th {
+  font-weight: 500;
+}
+.bug-compare tbody th span {
+  display: block;
+  color: var(--ink-3);
+  font-size: 13px;
+  font-weight: 400;
+}
+.bug-compare .want {
+  color: var(--ok);
+}
+.bug-compare .got {
+  color: var(--danger);
+  font-weight: 600;
+}
+.bug-rule {
+  display: grid;
+  gap: 4px;
+}
+.bug-rule > .muted {
+  font-size: 13px;
+}
+.rule-source {
+  margin: 10px 0 0;
+  padding: 12px 16px;
+  border-radius: 10px;
+  background: var(--side);
+}
+.finding-body .rule-source p {
+  max-height: 220px;
+  margin-top: 6px;
+  overflow-y: auto;
+  color: var(--ink-2);
+  font-size: 13px;
+  white-space: pre-wrap;
+}
+.rule-source mark {
+  border-radius: 3px;
+  background: var(--warn-soft);
+  color: var(--ink);
+}
+.bug-trust {
+  display: flex;
+  gap: 8px;
+}
+.bug-trust[data-tone='ok'] {
+  color: var(--ok);
+}
+.bug-trust[data-tone='danger'] {
+  color: var(--danger);
+}
+.bug-trust svg {
+  flex: none;
+  margin-top: 5px;
+}
+.trust-seen {
+  display: block;
+  color: var(--ink-2);
+}
+.bug-shot img {
+  display: block;
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.bug-more {
+  border-top: 1px solid var(--line);
+}
+.bug-more + .bug-more {
+  margin-top: -20px;
+}
+.finding-main .bug-more + .bug-more {
+  margin-top: -24px;
+}
+.bug-more summary {
+  padding: 14px 0;
+  font-weight: 400;
+  cursor: pointer;
+}
+.bug-more summary:hover {
+  color: var(--primary-text);
+}
+.bug-more[open] {
+  padding-bottom: 18px;
+}
+.bug-twin {
+  padding: 12px 0;
+}
+.bug-twin + .bug-twin {
+  border-top: 1px solid var(--line);
+}
+.bug-log {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13.5px;
+}
+.bug-log li {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+.bug-steps {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding-left: 20px;
+  font-size: 13px;
+}
+.bad-step {
+  gap: 0;
+  padding: 0;
+}
+.bad-step h3 {
+  margin: 0 0 6px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.step-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  overflow-wrap: anywhere;
+}
+.step-line .link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+}
+.bug-steps li::marker {
+  color: var(--ink-3);
+}
+.bad-step strong,
+.bug-steps li[data-bad] strong,
+.bug-steps li[data-bad]::marker {
+  color: var(--danger);
+}
+.bug-steps pre {
+  max-height: 360px;
+  margin: 6px 0 0;
+  padding: 8px 12px;
+  overflow: auto;
+  border-radius: var(--r);
+  background: var(--side);
+  font-size: 12px;
+  line-height: 18px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.bug-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.bug-actions > .btn {
+  justify-content: center;
+}
+.bug-actions > .primary:first-child,
+div.bug-actions > .primary:first-child ~ .ghost:last-child,
+div.bug-actions > .ghost:last-child:nth-child(3),
+.bug-actions input {
+  grid-column: 1 / -1;
+}
+
+/* 窄屏：右边一栏接到下面，按钮固定在底部 */
+@media (max-width: 960px) {
+  .bug-page header {
+    padding: 8px 12px;
+  }
+  .finding-body {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+    padding: 22px 18px 112px;
+  }
+  .finding-body h2 {
+    font-size: 21px;
+  }
+  .finding-side {
+    position: static;
+  }
+  .finding-side .bug-actions {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 1;
+    display: flex;
+    flex-wrap: wrap;
+    padding: 12px 16px;
+    border-top: 1px solid var(--line);
+    background: var(--bg);
+  }
+  .bug-actions > .btn {
+    flex: 1;
+    padding: 0 6px;
+  }
+  .bug-actions > .btn svg {
+    display: none;
+  }
+  .bug-actions input {
+    flex: 1 1 100%;
+  }
+}
+@media (max-width: 760px) {
+  .bug-compare thead {
+    display: none;
+  }
+  .bug-compare tr {
+    display: block;
+    padding: 12px 16px;
+  }
+  .bug-compare tr + tr {
+    border-top: 1px solid var(--line);
+  }
+  .bug-compare tbody > tr > * {
+    display: block;
+    padding: 0;
+    border: 0;
+  }
+  .bug-compare tbody > tr > td {
+    display: flex;
+    gap: 12px;
+    margin-top: 6px;
+  }
+  .bug-compare td::before {
+    content: attr(data-label);
+    flex: none;
+    width: 42px;
+    color: var(--ink-3);
+    font-weight: 400;
+  }
+}
+.in-regression {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--ok);
+}

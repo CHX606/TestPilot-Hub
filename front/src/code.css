@@ -1,0 +1,60 @@
+/* 问题详情里的代码 */
+
+.bug-code {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+}
+.bug-code > * {
+  max-width: 100%;
+}
+.bug-code h3 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+.code-place {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  width: 100%;
+}
+.code-file {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-wrap: anywhere;
+}
+.code-place pre {
+  margin: 0;
+  padding: 8px 0;
+  overflow-x: auto;
+  border-radius: 10px;
+  background: var(--side);
+  font-size: 12px;
+  line-height: 20px;
+}
+.code-place pre span {
+  display: block;
+  width: max-content;
+  min-width: 100%;
+  padding-right: 14px;
+}
+.code-place pre i {
+  display: inline-block;
+  width: 44px;
+  margin-right: 12px;
+  color: var(--ink-3);
+  font-style: normal;
+  text-align: right;
+}
+.code-place pre [data-hit] {
+  background: var(--danger-soft);
+}
+.code-place pre [data-hit] i {
+  color: var(--danger);
+}

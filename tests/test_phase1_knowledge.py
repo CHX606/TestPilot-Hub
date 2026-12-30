@@ -6,6 +6,7 @@ from pathlib import Path
 
 from langchain_core.documents import Document
 
+from back.infrastructure.search.opensearch import get_vector_store
 from back.knowledge.ingestion.defect_parser import parse_defect_records
 from back.knowledge.ingestion.openapi_parser import parse_openapi_spec
 from back.knowledge.ingestion.prd_parser import parse_prd_markdown
@@ -13,6 +14,7 @@ from back.knowledge.retrieval.grounding import (
     normalize_endpoint_pattern,
     validate_generation_grounding,
 )
+from back.knowledge.retrieval.rd_retriever import TestKnowledgeService
 from back.knowledge.retrieval.section_dedup import deduplicate_by_section
 from back.knowledge.retrieval.term_rewriter import DomainTermRewriter
 
@@ -53,10 +55,11 @@ def test_openapi_parser_resolves_refs_roles_and_error_codes() -> None:
 def test_defect_parser_preserves_root_cause_and_checkpoints() -> None:
     raw = (RESOURCES_DIR / "historical_defects.json").read_text(encoding="utf-8")
     docs = parse_defect_records(raw, source_id="defects-history")
-    assert len(docs) == 5
-    record = next(doc for doc in docs if doc.metadata["bug_id"] == "BUG-106")
-    assert record.metadata["chunk_id"]
-    assert "expected_version" in record.page_content
+    assert len(docs) == 16
+    idor_doc = next(d for d in docs if d.metadata["bug_id"] == "BUG-101")
+    assert idor_doc.metadata["root_cause_category"] == "idor"
+    assert idor_doc.metadata["chunk_id"] == "bug:defects-history:bug-101:0"
+    assert "DOC_FORBIDDEN_IDOR" in idor_doc.page_content
 
 
 def test_domain_term_rewriter_bridges_colloquial_queries() -> None:
@@ -155,3 +158,20 @@ def test_bad(client):
     assert "TC-03" in audit.missing_citations
     assert len(audit.assumptions_and_questions) >= 3
     assert normalize_endpoint_pattern("/api/v1/documents/doc_99a1") == "/api/v1/documents/{param}"
+
+
+def test_same_file_in_two_tenants_does_not_overwrite() -> None:
+    """两个团队上传同一份文件：各有各的一份，后传的不能把先传的抢走。"""
+    knowledge = TestKnowledgeService()
+    prd = "# 优惠规则\n\n## 满减\n\n满 100 元减 10 元，每人每天限用一次。\n"
+    tenants = ("t_same_file_a", "t_same_file_b")
+    try:
+        counts = [len(knowledge.ingest_prd(prd, source_id="prd-same", tenant_id=t)) for t in tenants]
+        assert counts[0] == counts[1] > 0
+        assert [len(knowledge.list_chunks(tenant_id=t)) for t in tenants] == counts
+        # 同一个团队再传一次是替换，不是多一份
+        knowledge.ingest_prd(prd, source_id="prd-same", tenant_id=tenants[0])
+        assert len(knowledge.list_chunks(tenant_id=tenants[0])) == counts[0]
+    finally:
+        for t in tenants:
+            get_vector_store(t).reset_collection()

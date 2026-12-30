@@ -1,0 +1,145 @@
+{
+  "mode": "locate",
+  "round": "A",
+  "asked": 8,
+  "first": 7,
+  "any": 7,
+  "sure_but_wrong": 0,
+  "rows": [
+    {
+      "bug": [
+        "patch_mass_assign"
+      ],
+      "title": "修改预订可篡改状态、金额、房间、时间及编号",
+      "lines": [
+        255,
+        77
+      ],
+      "truth": [
+        255
+      ],
+      "first": true,
+      "any": true,
+      "sure": true,
+      "cause": "改预订时本该只改标题和人数，接口却把请求里附带的状态、金额、房间、时间和编号一起写进了原来的预订。"
+    },
+    {
+      "bug": [
+        "double_refund"
+      ],
+      "title": "已取消预订再次取消成功并重复全额退款",
+      "lines": [
+        273,
+        278
+      ],
+      "truth": [
+        273
+      ],
+      "first": true,
+      "any": true,
+      "sure": true,
+      "cause": "再次取消已取消的预订时，终态检查把“已取消”排除在外，接口再次成功并又退了一次全额。"
+    },
+    {
+      "bug": [
+        "capacity_plus_one"
+      ],
+      "title": "创建预订时允许参会人数超过房间容量",
+      "lines": [
+        191
+      ],
+      "truth": [
+        191
+      ],
+      "first": true,
+      "any": true,
+      "sure": true,
+      "cause": "创建预订时，系统要人数比房间容量还多出 1 个以上才拒绝，所以刚好多 1 个人也能订成功。规则是超过容量就必须拒绝，等于容量可以。"
+    },
+    {
+      "bug": [
+        "idem_body_changed"
+      ],
+      "title": "同一幂等键更换预订内容仍返回原结果",
+      "lines": [
+        177,
+        175,
+        176
+      ],
+      "truth": [
+        176
+      ],
+      "first": true,
+      "any": true,
+      "sure": true,
+      "cause": "同一个幂等键第二次请求时，系统只看键在不在，不看预订内容变没变，所以换了标题也把第一次的结果原样返回。"
+    },
+    {
+      "bug": [
+        "overlap_adjacent"
+      ],
+      "title": "相邻预订时段被错误判定冲突",
+      "lines": [
+        136
+      ],
+      "truth": [
+        136
+      ],
+      "first": true,
+      "any": true,
+      "sure": true,
+      "cause": "查房间是否被占时，把“前一单的结束时间等于后一单的开始时间”也算成冲突，所以 11 点结束和 11 点开始不能连着订。"
+    },
+    {
+      "bug": [
+        "overlap_ignores_pending"
+      ],
+      "title": "待审批预订未占用房间时段",
+      "lines": [],
+      "truth": [
+        132,
+        133
+      ],
+      "first": false,
+      "any": false,
+      "sure": false,
+      "cause": ""
+    },
+    {
+      "bug": [
+        "half_hour_floor"
+      ],
+      "title": "31分钟预订只收取半小时费用",
+      "lines": [
+        167,
+        168
+      ],
+      "truth": [
+        167
+      ],
+      "first": true,
+      "any": true,
+      "sure": true,
+      "cause": "计费按时长向下取整到半小时，不足半小时的零头被直接丢掉，所以31分钟只收了半小时的钱。"
+    },
+    {
+      "bug": [
+        "coupon_threshold"
+      ],
+      "title": "未达到最低消费的预订仍可使用优惠券",
+      "lines": [
+        206
+      ],
+      "truth": [
+        206
+      ],
+      "first": true,
+      "any": true,
+      "sure": true,
+      "cause": "下单使用优惠券时没有检查预订金额是否达到最低消费，所以 100 分的预订不到 150 分门槛也能减 40 分，实付变成 60 分。"
+    }
+  ],
+  "tokens": 427129,
+  "cached_tokens": 0,
+  "seconds": 235
+}

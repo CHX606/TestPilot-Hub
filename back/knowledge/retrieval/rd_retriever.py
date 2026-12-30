@@ -22,6 +22,7 @@ from langchain_core.documents import Document
 from back.core.paths import PROJECT_ROOT, load_project_env, resolve_project_path
 from back.infrastructure.search.opensearch import (
     add_source_documents,
+    delete_source_documents,
     ensure_search_backend,
     get_vector_store,
 )
@@ -33,7 +34,7 @@ from back.knowledge.ingestion.prd_parser import parse_prd_markdown
 from back.knowledge.retrieval.embeddings import embed_queries
 from back.knowledge.retrieval.expansion import expand_neighbor_chunks
 from back.knowledge.retrieval.hybrid import get_document_key
-from back.knowledge.retrieval.reranker import rerank_documents
+from back.knowledge.retrieval.reranker import rerank_documents, reranker_enabled
 from back.knowledge.retrieval.section_dedup import SectionDedupStats, deduplicate_by_section
 from back.knowledge.retrieval.term_rewriter import DomainTermRewriter, RewriteResult
 
@@ -143,6 +144,50 @@ class TestKnowledgeService:
             "total_chunks": len(prd_docs) + len(api_docs) + len(bug_docs),
         }
 
+    def ingest_upload(
+        self,
+        kind: str,
+        content: str,
+        *,
+        filename: str,
+        tenant_id: str = "default",
+        replace_existing: bool = False,
+    ) -> dict[str, Any]:
+        """页面上传的资料入库：openapi（YAML/JSON）、prd（Markdown）、defects（JSON 数组）。
+
+        同名文件再传一次会替换旧的那份；replace_existing=True 时只留这一份（换成自己的系统时去掉演示资料）。"""
+        ensure_search_backend()
+        stem = "".join(ch if ch.isalnum() or ch in "-_." else "_" for ch in filename)[:120] or "upload"
+        source_id = f"{kind}-{stem}"
+        try:
+            if kind == "openapi":
+                import yaml
+
+                spec = yaml.safe_load(content)
+                if not isinstance(spec, dict) or not spec.get("paths"):
+                    raise ValueError("没有读到接口：OpenAPI 文档里要有 paths")
+                parse = lambda: self.ingest_openapi(spec, source_id=source_id, tenant_id=tenant_id, filename=filename)  # noqa: E731
+            elif kind == "prd":
+                parse = lambda: self.ingest_prd(content, source_id=source_id, tenant_id=tenant_id, filename=filename)  # noqa: E731
+            elif kind == "defects":
+                parse = lambda: self.ingest_defects(content, source_id=source_id, tenant_id=tenant_id, filename=filename)  # noqa: E731
+            else:
+                raise ValueError("资料类型只能是 openapi / prd / defects")
+        except ValueError:
+            raise
+        except Exception as exc:  # noqa: BLE001  YAML 写错等
+            raise ValueError(f"读不懂这份文件：{str(exc)[:200]}") from exc
+        try:
+            docs = parse()
+        except Exception as exc:  # noqa: BLE001
+            raise ValueError(f"读不懂这份文件：{str(exc)[:200]}") from exc
+        if not docs:
+            raise ValueError("这份文件里没有解析出内容，请检查格式")
+        if replace_existing:  # 新的已经存好了才清旧的：文件是坏的时候，原来的资料不能白丢
+            for old in {c["source_id"] for c in self.list_chunks(tenant_id=tenant_id)} - {source_id}:
+                delete_source_documents(tenant_id, old)
+        return {"source_id": source_id, "filename": filename, "kind": kind, "chunks": len(docs)}
+
     def list_chunks(
         self,
         *,
@@ -168,6 +213,8 @@ class TestKnowledgeService:
                     "http_method": meta.get("http_method", ""),
                     "endpoint_path": meta.get("endpoint_path", ""),
                     "root_cause_category": meta.get("root_cause_category", ""),
+                    "filename": meta.get("filename", ""),
+                    "source_id": meta.get("source_id", ""),
                     "content": content,
                 }
             )
@@ -190,6 +237,7 @@ class TestKnowledgeService:
     ) -> RetrievalTrace:
         """执行完整检索流水线，支持开关消融以便对比基线与升级方案。"""
         started = perf_counter()
+        enable_rerank = enable_rerank and reranker_enabled()
         Pool_target = rerank_Pool_size or int(os.getenv("RERANKER_CANDIDATES", "6"))
 
         if enable_rewrite:

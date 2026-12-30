@@ -1,0 +1,1918 @@
+{
+  "model": "gpt-6.1-terra",
+  "rounds": {
+    "B": {
+      "planted": 10,
+      "found": [
+        "amount_drops_cents",
+        "back_loses_filter",
+        "badge_stale",
+        "cancel_still_withdraws",
+        "conflict_silent",
+        "filter_keeps_page",
+        "limit_silent",
+        "mobile_overflow",
+        "server_error_silent",
+        "title_as_html"
+      ],
+      "missed": [],
+      "false_alarms": 1,
+      "unexplained": [],
+      "judge_lost": [],
+      "tokens": 1214602,
+      "steps": 620,
+      "seconds": 661,
+      "detail": {
+        "bugs": [
+          {
+            "title": "列表将有小数的报销金额显示成整数",
+            "rule": "每行显示：单号、标题、申请人、金额、消费日期、状态。金额单位是元，固定两位小数，带千分位，例如 ¥1,234.50。",
+            "severity": "major",
+            "steps": [
+              {
+                "id": "b1",
+                "as": "wang",
+                "do": "goto",
+                "path": "#/new"
+              },
+              {
+                "id": "b2",
+                "do": "form",
+                "fields": {
+                  "标题": "{{run}} 列表金额",
+                  "金额（元）": "1.01",
+                  "消费日期": "2024-08-01",
+                  "说明": ""
+                },
+                "submit": "提交"
+              },
+              {
+                "id": "b3",
+                "do": "click",
+                "target": {
+                  "role": "link",
+                  "name": "返回列表"
+                }
+              },
+              {
+                "id": "b4",
+                "do": "form",
+                "fields": {
+                  "搜索标题": "{{run}} 列表金额"
+                },
+                "submit": "搜索"
+              }
+            ],
+            "checks": [
+              {
+                "step": "b4",
+                "path": "text",
+                "target": {
+                  "role": "row",
+                  "name": "{{run}} 列表金额"
+                },
+                "op": "contains",
+                "value": "¥1.01",
+                "why": "列表应显示该报销单的实际金额"
+              }
+            ],
+            "lens": "form",
+            "failed": [
+              {
+                "step": "b4",
+                "path": "text",
+                "op": "contains",
+                "expected": "¥1.01",
+                "actual": "BX1017 tp37d5cc 列表金额 王芳 ¥1.00 2024-08-01 待审批",
+                "why": "列表应显示该报销单的实际金额",
+                "where": "「tp37d5cc 列表金额」"
+              }
+            ],
+            "trace": [
+              {
+                "id": "b1",
+                "at": "2026-12-23T15:11:19+08:00",
+                "web": true,
+                "as": "wang",
+                "method": "打开",
+                "path": "#/new",
+                "query": null,
+                "json": null,
+                "parallel": 1,
+                "status": 0,
+                "response": "出现：新建报销单、标题、金额（元）、消费日期、说明、提交\n消失：报销单、新建报销单、状态、全部状态、待审批、已通过、已驳回、已撤回、已打款、搜索标题、单号 标题 申请人 金额 消费日期 状态、BX1016 tpd00ae4 列表金额 王芳 ¥1.00 2024-08-01 待审批、BX1014 1234567890123456789012345678901234567890 王芳 ¥1.00 2024-05-01 待审批"
+              },
+              {
+                "id": "b2",
+                "at": "2026-12-23T15:11:20+08:00",
+                "web": true,
+                "as": "wang",
+                "method": "填表",
+                "path": "标题 = tp37d5cc 列表金额，金额（元） = 1.01，消费日期 = 2024-08-01，说明 = ，点「提交」",
+                "query": null,
+                "json": null,
+                "parallel": 1,
+                "status": 0,
+                "response": "POST /api/expenses → 201\n出现：报销单 BX1017、标题、tp37d5cc 列表金额、申请人、王芳（研发部）、¥1.01、消费日期、2024-08-01、说明、无、状态、待审批、撤回、已提交\n消失：新建报销单、标题、金额（元）、消费日期、说明、提交"
+              },
+              {
+                "id": "b3",
+                "at": "2026-12-23T15:11:20+08:00",
+                "web": true,
+                "as": "wang",
+                "method": "点击",
+                "path": "「返回列表」",
+                "query": null,
+                "json": null,
+                "parallel": 1,
+                "status": 0,
+                "response": "出现：报销单、新建报销单、状态、全部状态、待审批、已通过、已驳回、已撤回、已打款、搜索标题、单号 标题 申请人 金额 消费日期 状态、BX1017 tp37d5cc 列表金额 王芳 ¥1.00 2024-08-01 待审批\n消失：报销单 BX1017、标题、tp37d5cc 列表金额、申请人、王芳（研发部）、¥1.01、消费日期、2024-08-01、说明、无、状态、待审批、撤回"
+              },
+              {
+                "id": "b4",
+                "at": "2026-12-23T15:11:21+08:00",
+                "web": true,
+                "as": "wang",
+                "method": "填表",
+                "path": "搜索标题 = tp37d5cc 列表金额，点「搜索」",
+                "query": null,
+                "json": null,
+                "parallel": 1,
+                "status": 0,
+                "response": "出现：搜索标题 tp37d5cc 列表金额\n消失：搜索标题、BX1016 tpd00ae4 列表金额 王芳 ¥1.00 2024-08-01 待审批、BX1014 1234567890123456789012345678901234567890 王芳 ¥1.00 2024-05-01 待审批、BX1013 tp0779cd 额度超出 王芳 ¥0.00 2024-04-03 待审批、BX1012 tp0779cd 额度二 王芳 ¥50,000.00 2024-04-02 待审批"
+              }
+            ],
+            "reproduced": "每次都复现",
+            "reason": "列表金额丢失小数部分，与详情中的实际金额不一致。",
+            "suggestion": "排查列表金额转换和格式化时的小数精度处理。",
+            "unsure": false,
+            "score": {
+              "false_alarm": false,
+              "hits": [
+                "amount_drops_cents"
+              ]
+            }
+          },
+          {
+            "title": "详情将标题中的 HTML 标签解析为页面结构，未原样显示标题",
+            "rule": "标题和说明里不管写了什么字符，都原样显示。",
+            "severity": "major",
+            "steps": [
+              {
+                "id": "s1",
+                "as": "wang",
+                "do": "goto",
+                "path": "#/"
+              },
+              {
+                "id": "s2",
+                "do": "click",
+                "target": {
+                  "role": "button",
+                  "name": "新建报销单"
+                }
+              },
+              {
+                "id": "s3",
+                "do": "form",
+                "fields": {
+                  "标题": "{{run}} <b>测试</b>",
+                  "金额（元）": "10",
+                  "消费日期": "2026-11-30"
+                },
+                "submit": "提交"
+              }
+            ],
+            "checks": [
+              {
+                "step": "s3",
+                "path": "text",
+                "target": {
+                  "role": "definition",
+                  "nth": 0
+                },
+                "op": "contains",
+                "value": "{{run}} <b>测试</b>",
+                "why": "标题的尖括号和标签文字应作为文本原样显示"
+              }
+            ],
+            "lens": "data",
+            "failed": [
+              {
+                "step": "s3",
+                "path": "text",
+                "op": "contains",
+                "expected": "tp2a43f1 <b>测试</b>",
+                "actual": "tp2a43f1 测试",
+                "why": "标题的尖括号和标签文字应作为文本原样显示",
+                "where": "「definition」"
+              }
+            ],
+            "trace": [
+              {
+                "id": "s1",
+                "at": "2026-12-23T15:12:05+08:00",
+                "web": true,
+                "as": "wang",
+                "method": "打开",
+                "path": "#/",
+                "query": null,
+                "json": null,
+                "parallel": 1,
+                "status": 0,
+                "response": ""
+              },
+              {
+                "id": "s2",
+                "at": "2026-12-23T15:12:06+08:00",
+                "web": true,
+                "as": "wang",
+                "method": "点击",
+                "path": "「新建报销单」",
+                "query": null,
+                "json": null,
+                "parallel": 1,
+                "status": 0,
+                "response": "出现：新建报销单、标题、金额（元）、消费日期、说明、提交\n消失：报销单、新建报销单、状态、全部状态、待审批、已通过、已驳回、已撤回、已打款、搜索标题、单号 标题 申请人 金额 消费日期 状态、BX1026 tpd140fd <b>测试</b> 王芳 ¥10.00 2026-11-30 待审批、BX1025 tp0779cd 说明边界 王芳 ¥1.00 2024-11-01 待审批"
+              },
+              {
+                "id": "s3",
+                "at": "2026-12-23T15:12:06+08:00",
+                "web": true,
+                "as": "wang",
+                "method": "填表",
+                "path": "标题 = tp2a43f1 <b>测试</b>，金额（元） = 10，消费日期 = 2026-11-30，点「提交」",
+                "query": null,
+                "json": null,
+                "parallel": 1,
+                "status": 0,
+                "response": "POST /api/expenses → 201\n出现：报销单 BX1027、标题、tp2a43f1 测试、申请人、王芳（研发部）、金额、¥10.00、消费日期、2026-11-30、说明、无、状态、待审批、撤回、已提交\n消失：新建报销单、标题、金额（元）、消费日期、说明、提交"
+              }
+            ],
+            "reproduced": "每次都复现",
+            "reason": "详情将标题中的 HTML 解析为结构，没有原样显示。",
+            "suggestion": "将标题和说明作为文本安全渲染，避免解析 HTML。",
+            "unsure": false,
+            "score": {
+              "false_alarm": false,
+              "hits": [
+                "title_as_html"
+              ]
+            }
+          },
+          {
+            "title": "单笔金额超过50000元时页面没有任何错误提示",
+            "rule": "不满足时，在页面上说明是哪一项、为什么，不提交，已经填的内容不能丢。",
+            "severity": "major",
+            "steps": [
+              {
+                "id": "b1",
+                "as": "wang",
+                "do": "goto",
+                "path": "#/new"
+              },
+              {
+                "id": "b2",
+                "do": "form",
+                "fields": {
+                  "标题": "{{run}} 金额超限",
+                  "金额（元）": "50001",
+                  "消费日期": "2024-03-01",
+                  "说明": "{{run}} 保留"
+                },
+                "submit": "提交"
+              }
+            ],
+            "checks": [
+              {
+                "step": "b2",
+                "path": "text",
+                "target": {
+                  "role": "alert"
+                },
+                "op": "contains",
+                "value": "金额",
+                "why": "应提示金额超出上限及原因"
+              }
+            ],
+            "lens": "form",
+            "failed": [
+              {
+                "step": "b2",
+                "path": "text",
+                "op": "contains",
+                "expected": "金额",
+                "actual": "",
+                "why": "应提示金额超出上限及原因",
+                "where": "「错误提示」"
+              }
+            ],
+            "trace": [
+              {
+                "id": "b1",
+                "at": "2026-12-23T15:12:19+08:00",
+                "web": true,
+                "as": "wang",
+                "method": "打开",
+                "path": "#/new",
+                "query": null,
+                "json": null,
+                "parallel": 1,
+                "status": 0,
+                "response": "出现：新建报销单、标题、金额（元）、消费日期、说明、提交\n消失：报销单、新建报销单、状态、全部状态、待审批、已通过、已驳回、已撤回、已打款、搜索标题、单号 标题 申请人 金额 消费日期 状态、BX1027 tp2a43f1 <b>测试</b> 王芳 ¥10.00 2026-11-30 待审批、BX1026 tpd140fd <b>测试</b> 王芳 ¥10.00 2026-11-30 待审批"
+              },
+              {
+                "id": "b2",
+                "at": "2026-12-23T15:12:19+08:00",
+                "web": true,
+                "as": "wang",
+                "method": "填表",
+                "path": "标题 = tp26f275 金额超限，金额（元） = 50001，消费日期 = 2024-03-01，说明 = tp26f275 保留，点「提交」",
+                "query": null,
+                "json": null,
+                "parallel": 1,
+                "status": 0,
+                "response": "出现：标题 tp26f275 金额超限、金额（元） 50001、消费日期 2024-03-01、说明 tp26f275 保留\n消失：标题、金额（元）、消费日期、说明"
+              }
+            ],
+            "reproduced": "每次都复现",
+            "reason": "单笔金额超限时，页面没有说明错误项及原因。",
+            "suggestion": "排查金额上限校验及其页面错误提示。",
+            "unsure": false,
+            "score": {
+              "false_alarm": false,
+              "hits": [
+                "limit_silent"
+              ]
+            }
+          },
+          {
+            "title": "撤回确认框选择取消后仍然撤回报销单",
+            "rule": "撤回之前弹窗确认，点“取消”就什么都不发生。",
+            "severity": "major",
+            "steps": [
+              {
+                "id": "b1",
+                "as": "wang",
+                "do": "goto",
+                "path": "#/new"
+              },
+              {
+                "id": "b2",
+                "do": "form",
+                "fields": {
+                  "标题": "{{run}} 取消撤回",
+                  "金额（元）": "1",
+                  "消费日期": "2024-03-01",
+                  "说明": ""
+                },
+                "submit": "提交"
+              },
+              {
+                "id": "b3",
+                "do": "click",
+                "target": {
+                  "role": "button",
+                  "name": "撤回"
+                },
+                "dialog": "dismiss"
+              },
+              {
+                "id": "b4",
+                "do": "reload"
+              }
+            ],
+            "checks": [
+              {
+                "step": "b4",
+                "path": "text",
+                "op": "contains",
+                "value": "待审批",
+                "why": "取消后单据应仍为待审批"
+              }
+            ],
+            "lens": "form",
+            "failed": [
+              {
+                "step": "b4",
+                "path": "text",
+                "op": "contains",
+                "expected": "待审批",
+                "actual": "报销系统 王芳（研发部） 退出 报销单 BX1030 标题 tp5b9cd0 取消撤回 申请人 王芳（研发部） 金额 ¥1.00 消费日期 2024-03-01 说明 无 状态 已撤回 返回列表",
+                "why": "取消后单据应仍为待审批",
+                "where": ""
+              }
+            ],
+            "trace": [
+              {
+                "id": "b1",
+                "at": "2026-12-23T15:12:24+08:00",
+                "web": true,
+                "as": "wang",
+                "method": "打开",
+                "path": "#/new",
+                "query": null,
+                "json": null,
+                "parallel": 1,
+                "status": 0,
+                "response": "出现：新建报销单、标题、金额（元）、消费日期、说明、提交\n消失：报销单、新建报销单、状态、全部状态、待审批、已通过、已驳回、已撤回、已打款、搜索标题、单号 标题 申请人 金额 消费日期 状态、BX1029 tp5f46e0 取消撤回 王芳 ¥1.00 2024-03-01 已撤回、BX1027 tp2a43f1 <b>测试</b> 王芳 ¥10.00 2026-11-30 待审批"
+              },
+              {
+                "id": "b2",
+                "at": "2026-12-23T15:12:25+08:00",
+                "web": true,
+                "as": "wang",
+                "method": "填表",
+                "path": "标题 = tp5b9cd0 取消撤回，金额（元） = 1，消费日期 = 2024-03-01，说明 = ，点「提交」",
+                "query": null,
+                "json": null,
+                "parallel": 1,
+                "status": 0,
+                "response": "POST /api/expenses → 201\n出现：报销单 BX1030、标题、tp5b9cd0 取消撤回、申请人、王芳（研发部）、金额、¥1.00、消费日期、2024-03-01、说明、无、状态、待审批、已提交\n消失：新建报销单、标题、金额（元）、消费日期、说明、提交"
+              },
+              {
+                "id": "b3",
+                "at": "2026-12-23T15:12:26+08:00",
+                "web": true,
+                "as": "wang",
+                "method": "点击",
+                "path": "「撤回」，弹窗点取消",
+                "query": null,
+                "json": null,
+                "parallel": 1,
+                "status": 0,
+                "response": "弹窗：确定撤回这张报销单吗？\nPOST /api/expenses/BX1030/actions → 200\n出现：已撤回、操作成功\n消失：待审批、撤回、已提交"
+              },
+              {
+                "id": "b4",
+                "at": "2026-12-23T15:12:26+08:00",
+                "web": true,
+                "as": "wang",
+                "method": "刷新页面",
+                "path": "",
+                "query": null,
+                "json": null,
+                "parallel": 1,
+                "status": 0,
+                "response": "消失：操作成功"
+              }
+            ],
+            "reproduced": "每次都复现",
+            "reason": "撤回确认框点取消后仍发送请求并撤回了单据。",
+            "suggestion": "检查确认框返回值，取消时终止撤回操作。",
+            "unsure": false,
+            "score": {
+              "false_alarm": false,
+              "hits": [
+                "cancel_still_withdraws"
+              ]
+            }
+          },
+          {
+            "title": "从详情返回列表后状态筛选和标题搜索都被清空",
+            "rule": "从详情点“返回列表”，之前选的筛选和搜索要保留。",
+            "severity": "major",
+            "steps": [
+              {
+                "id": "s1",
+                "as": "zhao",
+                "do": "goto",
+                "path": "#/new"
+              },
+              {
+                "id": "s2",
+                "do": "form",
+                "fields": {
+                  "标题": "{{run}} 返回条件",
+                  "金额（元）": "10",
+                  "消费日期": "2025-01-01"
+                },
+                "submit": "提交"
+              },
+              {
+                "id": "s3",
+                "do": "click",
+                "target": {
+                  "role": "link",
+                  "name": "返回列表"
+                }
+              },
+              {
+                "id": "s4",
+                "do": "select",
+                "target": {
+                  "label": "状态"
+                },
+                "value": "待审批"
+              },
+              {
+                "id": "s5",
+                "do": "fill",
+                "target": {
+                  "label": "搜索标题"
+                },
+                "value": "{{run}} 返回条件"
+              },
+              {
+                "id": "s6",
+                "do": "click",
+                "target": {
+                  "role": "button",
+                  "name": "搜索"
+                }
+              },
+              {
+                "id": "s7",
+                "do": "click",
+                "target": {
+                  "role": "link",
+                  "name": "BX"
+                }
+              },
+              {
+                "id": "s8",
+                "do": "click",
+                "target": {
+                  "role": "link",
+                  "name": "返回列表"
+                }
+              }
+            ],
+            "checks": [
+              {
+                "step": "s8",
+                "path": "value",
+                "target": {
+                  "label": "搜索标题"
+                },
+                "op": "eq",
+                "value": "{{run}} 返回条件",
+                "why": "返回列表后应保留搜索内容"
+              },
+              {
+                "step": "s8",
+                "path": "text",
+                "target": {
+                  "role": "row",
+                  "name": "{{run}} 返回条件"
+                },
+                "op": "contains",
+                "value": "待审批",
+                "why": "匹配当前筛选条件的记录应仍然显示"
+              }
+            ],
+            "lens": "data",
+            "failed": [
+              {
+                "step": "s8",
+                "path": "value",
+                "op": "eq",
+                "expected": "tp5e6ac2 返回条件",
+                "actual": "",
+                "why": "返回列表后应保留搜索内容",
+                "where": "「搜索标题」"
+              }
+            ],
+            "trace": [
+              {
+                "id": "s1",
+                "at": "2026-12-23T15:13:25+08:00",
+                "web": true,
+                "as": "zhao",
+                "method": "打开",
+                "path": "#/new",
+                "query": null,
+                "json": null,
+                "parallel": 1,
+                "status": 0,
+                "response": "出现：新建报销单、标题、金额（元）、消费日期、说明、提交\n消失：报销单、新建报销单、状态、全部状态、待审批、已通过、已驳回、已撤回、已打款、搜索标题、单号 标题 申请人 金额 消费日期 状态、BX1048 tpa00647 返回条件 赵强 ¥10.00 2025-01-01 待审批、BX1036 tpda8c2e 合计己 赵强 ¥600.00 2025-01-06 待审批"
+              },
+              {
+                "id": "s2",
+                "at": "2026-12-23T15:13:26+08:00",
+                "web": true,
+                "as": "zhao",
+                "method": "填表",
+                "path": "标题 = tp5e6ac2 返回条件，金额（元） = 10，消费日期 = 2025-01-01，点「提交」",
+                "query": null,
+                "json": null,
+                "parallel": 1,
+                "status": 0,
+                "response": "POST /api/expenses → 201\n出现：报销单 BX1049、标题、tp5e6ac2 返回条件、申请人、赵强（销售部）、金额、¥10.00、消费日期、2025-01-01、说明、无、状态、待审批、撤回、已提交\n消失：新建报销单、标题、金额（元）、消费日期、说明、提交"
+              },
+              {
+                "id": "s3",
+                "at": "2026-12-23T15:13:27+08:00",
+                "web": true,
+                "as": "zhao",
+                "method": "点击",
+                "path": "「返回列表」",
+                "query": null,
+                "json": null,
+                "parallel": 1,
+                "status": 0,
+                "response": "出现：报销单、新建报销单、状态、全部状态、待审批、已通过、已驳回、已撤回、已打款、搜索标题、单号 标题 申请人 金额 消费日期 状态、BX1049 tp5e6ac2 返回条件 赵强 ¥10.00 2025-01-01 待审批\n消失：报销单 BX1049、标题、tp5e6ac2 返回条件、申请人、赵强（销售部）、金额、¥10.00、消费日期、2025-01-01、说明、无、状态、待审批、撤回"
+              },
+              {
+                "id": "s4",
+                "at": "2026-12-23T15:13:27+08:00",
+                "web": true,
+                "as": "zhao",
+                "method": "选择",
+                "path": "「状态」 = 待审批",
+                "query": null,
+                "json": null,
+                "parallel": 1,
+                "status": 0,
+                "response": ""
+              },
+              {
+                "id": "s5",
+                "at": "2026-12-23T15:13:27+08:00",
+                "web": true,
+                "as": "zhao",
+                "method": "填写",
+                "path": "「搜索标题」 = tp5e6ac2 返回条件",
+                "query": null,
+                "json": null,
+                "parallel": 1,
+                "status": 0,
+                "response": ""
+              },
+              {
+                "id": "s6",
+                "at": "2026-12-23T15:13:28+08:00",
+                "web": true,
+                "as": "zhao",
+                "method": "点击",
+                "path": "「搜索」",
+                "query": null,
+                "json": null,
+                "parallel": 1,
+                "status": 0,
+                "response": "出现：共 1 张，合计\n消失：BX1048 tpa00647 返回条件 赵强 ¥10.00 2025-01-01 待审批、BX1036 tpda8c2e 合计己 赵强 ¥600.00 2025-01-06 待审批、BX1035 tpda8c2e 合计戊 赵强 ¥500.00 2025-01-05 待审批、BX1034 tpda8c2e 合计丁 赵强 ¥400.00 2025-01-04 待审批、共 11 张，合计"
+              },
+              {
+                "id": "s7",
+                "at": "2026-12-23T15:13:28+08:00",
+                "web": true,
+                "as": "zhao",
+                "method": "点击",
+                "path": "「BX」",
+                "query": null,
+                "json": null,
+                "parallel": 1,
+                "status": 0,
+                "response": "出现：报销单 BX1049、标题、tp5e6ac2 返回条件、申请人、赵强（销售部）、金额、¥10.00、消费日期、2025-01-01、说明、无、状态、待审批、撤回\n消失：报销单、新建报销单、状态、全部状态、待审批、已通过、已驳回、已撤回、已打款、搜索标题 tp5e6ac2 返回条件、单号 标题 申请人 金额 消费日期 状态、BX1049 tp5e6ac2 返回条件 赵强 ¥10.00 2025-01-01 待审批"
+              },
+              {
+                "id": "s8",
+                "at": "2026-12-23T15:13:28+08:00",
+                "web": true,
+                "as": "zhao",
+                "method": "点击",
+                "path": "「返回列表」",
+                "query": null,
+                "json": null,
+                "parallel": 1,
+                "status": 0,
+                "response": "出现：报销单、新建报销单、状态、全部状态、待审批、已通过、已驳回、已撤回、已打款、搜索标题、单号 标题 申请人 金额 消费日期 状态、BX1049 tp5e6ac2 返回条件 赵强 ¥10.00 2025-01-01 待审批\n消失：报销单 BX1049、标题、tp5e6ac2 返回条件、申请人、赵强（销售部）、金额、¥10.00、消费日期、2025-01-01、说明、无、状态、待审批、撤回"
+              }
+            ],
+            "reproduced": "每次都复现",
+            "reason": "从详情返回列表后，原先的标题搜索条件被清空。",
+            "suggestion": "排查列表筛选和搜索状态在详情往返时的保存与恢复。",
+            "unsure": false,
+            "score": {
+              "false_alarm": false,
+              "hits": [
+                "back_loses_filter"
+              ]
+            }
+          },
+          {
+            "title": "服务器拒绝超月额度提交时页面不显示拒绝原因",
+            "rule": "被服务器拒绝时，页面要显示原因，并保留已经填的内容。",
+            "severity": "major",
+            "steps": [
+              {
+                "id": "b1",
+                "as": "wang",
+                "do": "goto",
+                "path": "#/new"
+              },
+              {
+                "id": "b2",
+                "do": "form",
+                "fields": {
+                  "标题": "{{run}} 月额度一",
+                  "金额（元）": "50000",
+                  "消费日期": "2022-02-01",
+                  "说明": ""
+                },
+                "submit": "提交"
+              },
+              {
+                "id": "b3",
+                "do": "goto",
+                "path": "#/new"
+              },
+              {
+                "id": "b4",
+                "do": "form",
+                "fields": {
+                  "标题": "{{run}} 月额度二",
+                  "金额（元）": "50000",
+                  "消费日期": "2022-02-02",
+                  "说明": ""
+                },
+                "submit": "提交"
+              },
+              {
+                "id": "b5",
+                "do": "goto",
+                "path": "#/new"
+              },
+              {
+                "id": "b6",
+                "do": "form",
+                "fields": {
+                  "标题": "{{run}} 超月额度",
+                  "金额（元）": "0.01",
+                  "消费日期": "2022-02-03",
+                  "说明": "{{run}} 保留"
+                },
+                "submit": "提交"
+              }
+            ],
+            "checks": [
+              {
+                "step": "b6",
+                "path": "text",
+                "target": {
+                  "role": "alert"
+                },
+                "op": "contains",
+                "value": "额度",
+                "why": "服务器拒绝超额时应说明额度原因"
+              }
+            ],
+            "lens": "form",
+            "failed": [
+              {
+                "step": "b6",
+                "path": "text",
+                "op": "contains",
+                "expected": "额度",
+                "actual": "",
+                "why": "服务器拒绝超额时应说明额度原因",
+                "where": "「错误提示」"
+              }
+            ],
+            "trace": [
+              {
+                "id": "b1",
+                "at": "2026-12-23T15:13:42+08:00",
+                "web": true,
+                "as": "wang",
+                "method": "打开",
+                "path": "#/new",
+                "query": null,
+                "json": null,
+                "parallel": 1,
+                "status": 0,
+                "response": "出现：新建报销单、标题、金额（元）、消费日期、说明、提交\n消失：报销单、新建报销单、状态、全部状态、待审批、已通过、已驳回、已撤回、已打款、搜索标题、单号 标题 申请人 金额 消费日期 状态、BX1053 tp3542e5 月额度二 王芳 ¥50,000.00 2022-02-02 待审批、BX1052 tp3542e5 月额度一 王芳 ¥50,000.00 2022-02-01 待审批"
+              },
+              {
+                "id": "b2",
+                "at": "2026-12-23T15:13:43+08:00",
+                "web": true,
+                "as": "wang",
+                "method": "填表",
+                "path": "标题 = tp2a9671 月额度一，金额（元） = 50000，消费日期 = 2022-02-01，说明 = ，点「提交」",
+                "query": null,
+                "json": null,
+                "parallel": 1,
+                "status": 0,
+                "response": "POST /api/expenses → 400 {\"detail\":\"超过每月 100,000 元的额度，2022-02 还剩 0.00 元\"}\n出现：标题 tp2a9671 月额度一、金额（元） 50000、消费日期 2022-02-01\n消失：标题、金额（元）、消费日期"
+              },
+              {
+                "id": "b3",
+                "at": "2026-12-23T15:13:43+08:00",
+                "web": true,
+                "as": "wang",
+                "method": "打开",
+                "path": "#/new",
+                "query": null,
+                "json": null,
+                "parallel": 1,
+                "status": 0,
+                "response": "出现：标题、金额（元）、消费日期\n消失：标题 tp2a9671 月额度一、金额（元） 50000、消费日期 2022-02-01"
+              },
+              {
+                "id": "b4",
+                "at": "2026-12-23T15:13:44+08:00",
+                "web": true,
+                "as": "wang",
+                "method": "填表",
+                "path": "标题 = tp2a9671 月额度二，金额（元） = 50000，消费日期 = 2022-02-02，说明 = ，点「提交」",
+                "query": null,
+                "json": null,
+                "parallel": 1,
+                "status": 0,
+                "response": "POST /api/expenses → 400 {\"detail\":\"超过每月 100,000 元的额度，2022-02 还剩 0.00 元\"}\n出现：标题 tp2a9671 月额度二、金额（元） 50000、消费日期 2022-02-02\n消失：标题、金额（元）、消费日期"
+              },
+              {
+                "id": "b5",
+                "at": "2026-12-23T15:13:44+08:00",
+                "web": true,
+                "as": "wang",
+                "method": "打开",
+                "path": "#/new",
+                "query": null,
+                "json": null,
+                "parallel": 1,
+                "status": 0,
+                "response": "出现：标题、金额（元）、消费日期\n消失：标题 tp2a9671 月额度二、金额（元） 50000、消费日期 2022-02-02"
+              },
+              {
+                "id": "b6",
+                "at": "2026-12-23T15:13:45+08:00",
+                "web": true,
+                "as": "wang",
+                "method": "填表",
+                "path": "标题 = tp2a9671 超月额度，金额（元） = 0.01，消费日期 = 2022-02-03，说明 = tp2a9671 保留，点「提交」",
+                "query": null,
+                "json": null,
+                "parallel": 1,
+                "status": 0,
+                "response": "POST /api/expenses → 400 {\"detail\":\"超过每月 100,000 元的额度，2022-02 还剩 0.00 元\"}\n出现：标题 tp2a9671 超月额度、金额（元） 0.01、消费日期 2022-02-03、说明 tp2a9671 保留\n消失：标题、金额（元）、消费日期、说明"
+              }
+            ],
+            "reproduced": "每次都复现",
+            "reason": "服务器因月额度拒绝提交后，页面未显示拒绝原因。",
+            "suggestion": "排查提交失败响应的原因提取和页面展示。",
+            "unsure": false,
+            "score": {
+              "false_alarm": false,
+              "hits": [
+                "server_error_silent"
+              ]
+            }
+          },
+          {
+            "title": "在第二页更改状态筛选后没有返回第一页",
+            "rule": "改变筛选或搜索之后回到第 1 页。",
+            "severity": "major",
+            "steps": [
+              {
+                "id": "s1",
+                "as": "sun",
+                "do": "goto",
+                "path": "#/"
+              },
+              {
+                "id": "s2",
+                "do": "click",
+                "target": {
+                  "role": "button",
+                  "name": "下一页"
+                }
+              },
+              {
+                "id": "s3",
+                "do": "select",
+                "target": {
+                  "label": "状态"
+                },
+                "value": "待审批"
+              }
+            ],
+            "checks": [
+              {
+                "step": "s3",
+                "path": "text",
+                "op": "contains",
+                "value": "第 1 /",
+                "why": "切换状态筛选应重置到第一页"
+              }
+            ],
+            "lens": "data",
+            "failed": [
+              {
+                "step": "s3",
+                "path": "text",
+                "op": "contains",
+                "expected": "第 1 /",
+                "actual": "报销系统 孙丽（财务部） 退出 报销单 新建报销单 全部状态 待审批 已通过 已驳回 已撤回 已打款 搜索 单号 标题 申请人 金额 消费日期 状态 BX1046 tpb61538 A B 王芳 ¥5.00 2026-12-22 待审批 BX1045 tpb61538 A#B 王芳 ¥4.00 2026-12-22 待审批 BX1044 tpb61538 A+B 王芳 ¥3.00 2026-12-22 待审批 BX1043 tpb61538 A%B 王芳 ¥2.00 2026-12-22 待审批 BX1042 tpb61538 A&B 王芳 ¥1,000.00 2026-12-22 待审批 共…（共 338 字）",
+                "why": "切换状态筛选应重置到第一页",
+                "where": ""
+              }
+            ],
+            "trace": [
+              {
+                "id": "s1",
+                "at": "2026-12-23T15:13:47+08:00",
+                "web": true,
+                "as": "sun",
+                "method": "打开",
+                "path": "#/",
+                "query": null,
+                "json": null,
+                "parallel": 1,
+                "status": 0,
+                "response": ""
+              },
+              {
+                "id": "s2",
+                "at": "2026-12-23T15:13:48+08:00",
+                "web": true,
+                "as": "sun",
+                "method": "点击",
+                "path": "「下一页」",
+                "query": null,
+                "json": null,
+                "parallel": 1,
+                "status": 0,
+                "response": "消失：BX1053 tp3542e5 月额度二 王芳 ¥50,000.00 2022-02-02 待审批、BX1052 tp3542e5 月额度一 王芳 ¥50,000.00 2022-02-01 待审批、BX1051 tpdab195 取消撤回 陈静 ¥21.00 2026-12-22 已撤回、BX1050 tp9ebd51 取消撤回 陈静 ¥21.00 2026-12-22 已撤回"
+              },
+              {
+                "id": "s3",
+                "at": "2026-12-23T15:13:48+08:00",
+                "web": true,
+                "as": "sun",
+                "method": "选择",
+                "path": "「状态」 = 待审批",
+                "query": null,
+                "json": null,
+                "parallel": 1,
+                "status": 0,
+                "response": ""
+              }
+            ],
+            "reproduced": "每次都复现",
+            "reason": "更改状态筛选后未回到第 1 页。",
+            "suggestion": "检查状态筛选变化时的页码重置逻辑。",
+            "unsure": false,
+            "score": {
+              "false_alarm": false,
+              "hits": [
+                "filter_keeps_page"
+              ]
+            }
+          },
+          {
+            "title": "处理状态冲突时既不提示已处理也不更新单据状态",
+            "rule": "如果打开页面之后单子已经被别人处理了，再操作时要提示“这张单子已经被处理过了”，并显示最新状态。",
+            "severity": "major",
+            "steps": [
+              {
+                "id": "b1",
+                "as": "wang",
+                "do": "goto",
+                "path": "#/new"
+              },
+              {
+                "id": "b2",
+                "do": "form",
+                "fields": {
+                  "标题": "{{run}} 冲突",
+                  "金额（元）": "1",
+                  "消费日期": "2022-03-01",
+                  "说明": ""
+                },
+                "submit": "提交",
+                "save": {
+                  "id": {
+                    "path": "url",
+                    "match": "BX\\d+"
+                  }
+                }
+              },
+              {
+                "id": "b3",
+                "as": "chen",
+                "do": "goto",
+                "path": "#/e/{{id}}"
+              },
+              {
+                "id": "b4",
+                "as": "wang",
+                "do": "click",
+                "target": {
+                  "role": "button",
+                  "name": "撤回"
+                }
+              },
+              {
+                "id": "b5",
+                "as": "chen",
+                "do": "click",
+                "target": {
+                  "role": "button",
+                  "name": "通过"
+                }
+              }
+            ],
+            "checks": [
+              {
+                "step": "b5",
+                "path": "text",
+                "op": "contains",
+                "value": "这张单子已经被处理过了",
+                "why": "应告知冲突原因"
+              },
+              {
+                "step": "b5",
+                "path": "text",
+                "op": "contains",
+                "value": "已撤回",
+                "why": "应显示最新状态"
+              }
+            ],
+            "lens": "form",
+            "failed": [
+              {
+                "step": "b5",
+                "path": "text",
+                "op": "contains",
+                "expected": "这张单子已经被处理过了",
+                "actual": "报销系统 待我审批 24 陈静（研发部） 退出 报销单 BX1055 标题 tp3f53a1 冲突 申请人 王芳（研发部） 金额 ¥1.00 消费日期 2022-03-01 说明 无 状态 待审批 驳回原因 通过 驳回 返回列表",
+                "why": "应告知冲突原因",
+                "where": ""
+              },
+              {
+                "step": "b5",
+                "path": "text",
+                "op": "contains",
+                "expected": "已撤回",
+                "actual": "报销系统 待我审批 24 陈静（研发部） 退出 报销单 BX1055 标题 tp3f53a1 冲突 申请人 王芳（研发部） 金额 ¥1.00 消费日期 2022-03-01 说明 无 状态 待审批 驳回原因 通过 驳回 返回列表",
+                "why": "应显示最新状态",
+                "where": ""
+              }
+            ],
+            "trace": [
+              {
+                "id": "b1",
+                "at": "2026-12-23T15:13:51+08:00",
+                "web": true,
+                "as": "wang",
+                "method": "打开",
+                "path": "#/new",
+                "query": null,
+                "json": null,
+                "parallel": 1,
+                "status": 0,
+                "response": "出现：新建报销单、标题、金额（元）、消费日期、说明、提交\n消失：报销单、新建报销单、状态、全部状态、待审批、已通过、已驳回、已撤回、已打款、搜索标题、单号 标题 申请人 金额 消费日期 状态、BX1054 tp8d1345 冲突 王芳 ¥1.00 2022-03-01 已撤回、BX1053 tp3542e5 月额度二 王芳 ¥50,000.00 2022-02-02 待审批"
+              },
+              {
+                "id": "b2",
+                "at": "2026-12-23T15:13:52+08:00",
+                "web": true,
+                "as": "wang",
+                "method": "填表",
+                "path": "标题 = tp3f53a1 冲突，金额（元） = 1，消费日期 = 2022-03-01，说明 = ，点「提交」",
+                "query": null,
+                "json": null,
+                "parallel": 1,
+                "status": 0,
+                "response": "POST /api/expenses → 201\n出现：报销单 BX1055、标题、tp3f53a1 冲突、申请人、王芳（研发部）、金额、¥1.00、消费日期、2022-03-01、说明、无、状态、待审批、撤回、已提交\n消失：新建报销单、标题、金额（元）、消费日期、说明、提交"
+              },
+              {
+                "id": "b3",
+                "at": "2026-12-23T15:13:53+08:00",
+                "web": true,
+                "as": "chen",
+                "method": "打开",
+                "path": "#/e/BX1055",
+                "query": null,
+                "json": null,
+                "parallel": 1,
+                "status": 0,
+                "response": "出现：报销单 BX1055、标题、tp3f53a1 冲突、申请人、王芳（研发部）、金额、¥1.00、消费日期、2022-03-01、说明、无、状态、待审批、驳回原因、通过\n消失：报销单、新建报销单、状态、全部状态、待审批、已通过、已驳回、已撤回、已打款、搜索标题、单号 标题 申请人 金额 消费日期 状态、BX1055 tp3f53a1 冲突 王芳 ¥1.00 2022-03-01 待审批"
+              },
+              {
+                "id": "b4",
+                "at": "2026-12-23T15:13:54+08:00",
+                "web": true,
+                "as": "wang",
+                "method": "点击",
+                "path": "「撤回」",
+                "query": null,
+                "json": null,
+                "parallel": 1,
+                "status": 0,
+                "response": "弹窗：确定撤回这张报销单吗？\nPOST /api/expenses/BX1055/actions → 200\n出现：已撤回、操作成功\n消失：待审批、撤回、已提交"
+              },
+              {
+                "id": "b5",
+                "at": "2026-12-23T15:13:54+08:00",
+                "web": true,
+                "as": "chen",
+                "method": "点击",
+                "path": "「通过」",
+                "query": null,
+                "json": null,
+                "parallel": 1,
+                "status": 0,
+                "response": "POST /api/expenses/BX1055/actions → 409 {\"detail\":\"这张单子已经被处理过了\"}"
+              }
+            ],
+            "reproduced": "每次都复现",
+            "reason": "状态冲突后既未提示已处理，也未显示最新状态。",
+            "suggestion": "检查操作接口返回 409 时的提示和详情刷新逻辑。",
+            "unsure": false,
+            "score": {
+              "false_alarm": false,
+              "hits": [
+                "conflict_silent"
+              ]
+            }
+          },
+          {
+            "title": "375像素宽的新建表单横向溢出，提交按钮处于首屏之外",
+            "rule": "在宽度 375 的手机上，任何页面都不出现左右滚动，所有按钮都能正常点到。",
+            "severity": "minor",
+            "steps": [
+              {
+                "id": "b1",
+                "as": "wang",
+                "do": "viewport",
+                "width": 375,
+                "height": 812
+              },
+              {
+                "id": "b2",
+                "do": "goto",
+                "path": "#/new"
+              }
+            ],
+            "checks": [
+              {
+                "step": "b2",
+                "path": "overflow",
+                "op": "eq",
+                "value": 0,
+                "why": "手机新建表单不应横向溢出"
+              }
+            ],
+            "lens": "form",
+            "failed": [
+              {
+                "step": "b2",
+                "path": "overflow",
+                "op": "eq",
+                "expected": 0,
+                "actual": "361",
+                "why": "手机新建表单不应横向溢出",
+                "where": ""
+              }
+            ],
+            "trace": [
+              {
+                "id": "b1",
+                "at": "2026-12-23T15:14:29+08:00",
+                "web": true,
+                "as": "wang",
+                "method": "窗口改为",
+                "path": "375×812",
+                "query": null,
+                "json": null,
+                "parallel": 1,
+                "status": 0,
+                "response": ""
+              },
+              {
+                "id": "b2",
+                "at": "2026-12-23T15:14:30+08:00",
+                "web": true,
+                "as": "wang",
+                "method": "打开",
+                "path": "#/new",
+                "query": null,
+                "json": null,
+                "parallel": 1,
+                "status": 0,
+                "response": "出现：新建报销单、标题、金额（元）、消费日期、说明、提交\n消失：报销单、新建报销单、状态、全部状态、待审批、已通过、已驳回、已撤回、已打款、搜索标题、BX1059 tp0779cd 撤回额度三 王芳 ¥50,000.00 2021-07-03 待审批、BX1058 tp0779cd 撤回额度二 王芳 ¥50,000.00 2021-07-02 待审批"
+              }
+            ],
+            "reproduced": "每次都复现",
+            "reason": "375 像素宽的新建页出现左右滚动。",
+            "suggestion": "检查新建表单及其容器的移动端宽度设置。",
+            "unsure": false,
+            "score": {
+              "false_alarm": false,
+              "hits": [
+                "mobile_overflow"
+              ]
+            }
+          },
+          {
+            "title": "经理审批成功后顶栏待审批数量未立即更新",
+            "rule": "经理的顶栏显示“待我审批”的数量，审批完马上变化。",
+            "severity": "minor",
+            "steps": [
+              {
+                "id": "s1",
+                "as": "wang",
+                "do": "goto",
+                "path": "#/"
+              },
+              {
+                "id": "s2",
+                "do": "click",
+                "target": {
+                  "role": "button",
+                  "name": "新建报销单"
+                }
+              },
+              {
+                "id": "s3",
+                "do": "form",
+                "fields": {
+                  "标题": "{{run}} 审批数量",
+                  "金额（元）": "10",
+                  "消费日期": "{{date:-1d}}"
+                },
+                "submit": "提交",
+                "save": {
+                  "no": {
+                    "path": "url",
+                    "match": "BX\\d+"
+                  }
+                }
+              },
+              {
+                "id": "s4",
+                "as": "chen",
+                "do": "goto",
+                "path": "#/e/{{no}}",
+                "save": {
+                  "pending": {
+                    "path": "number",
+                    "target": {
+                      "css": "strong",
+                      "in": {
+                        "role": "banner"
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "id": "s5",
+                "do": "click",
+                "target": {
+                  "role": "button",
+                  "name": "通过"
+                }
+              }
+            ],
+            "checks": [
+              {
+                "step": "s5",
+                "path": "number",
+                "target": {
+                  "css": "strong",
+                  "in": {
+                    "role": "banner"
+                  }
+                },
+                "op": "eq",
+                "value": "{{pending - 1}}",
+                "why": "审批一张待审批单后，顶栏数量应立即减少一"
+              }
+            ],
+            "lens": "role",
+            "failed": [
+              {
+                "step": "s5",
+                "path": "number",
+                "op": "eq",
+                "expected": 23,
+                "actual": "24",
+                "why": "审批一张待审批单后，顶栏数量应立即减少一",
+                "where": "「strong」（「banner」 里）"
+              }
+            ],
+            "trace": [
+              {
+                "id": "s1",
+                "at": "2026-12-23T15:14:33+08:00",
+                "web": true,
+                "as": "wang",
+                "method": "打开",
+                "path": "#/",
+                "query": null,
+                "json": null,
+                "parallel": 1,
+                "status": 0,
+                "response": ""
+              },
+              {
+                "id": "s2",
+                "at": "2026-12-23T15:14:34+08:00",
+                "web": true,
+                "as": "wang",
+                "method": "点击",
+                "path": "「新建报销单」",
+                "query": null,
+                "json": null,
+                "parallel": 1,
+                "status": 0,
+                "response": "出现：新建报销单、标题、金额（元）、消费日期、说明、提交\n消失：报销单、新建报销单、状态、全部状态、待审批、已通过、已驳回、已撤回、已打款、搜索标题、单号 标题 申请人 金额 消费日期 状态、BX1061 tp4b3943 审批数量 王芳 ¥10.00 2026-12-22 已通过、BX1059 tp0779cd 撤回额度三 王芳 ¥50,000.00 2021-07-03 待审批"
+              },
+              {
+                "id": "s3",
+                "at": "2026-12-23T15:14:35+08:00",
+                "web": true,
+                "as": "wang",
+                "method": "填表",
+                "path": "标题 = tp3bcc55 审批数量，金额（元） = 10，消费日期 = 2026-12-22，点「提交」",
+                "query": null,
+                "json": null,
+                "parallel": 1,
+                "status": 0,
+                "response": "POST /api/expenses → 201\n出现：报销单 BX1062、标题、tp3bcc55 审批数量、申请人、王芳（研发部）、金额、¥10.00、消费日期、2026-12-22、说明、无、状态、待审批、撤回、已提交\n消失：新建报销单、标题、金额（元）、消费日期、说明、提交"
+              },
+              {
+                "id": "s4",
+                "at": "2026-12-23T15:14:35+08:00",
+                "web": true,
+                "as": "chen",
+                "method": "打开",
+                "path": "#/e/BX1062",
+                "query": null,
+                "json": null,
+                "parallel": 1,
+                "status": 0,
+                "response": "出现：报销单 BX1062、标题、tp3bcc55 审批数量、申请人、王芳（研发部）、金额、¥10.00、消费日期、2026-12-22、说明、无、状态、待审批、驳回原因、通过\n消失：报销单、新建报销单、状态、全部状态、待审批、已通过、已驳回、已撤回、已打款、搜索标题、单号 标题 申请人 金额 消费日期 状态、BX1062 tp3bcc55 审批数量 王芳 ¥10.00 2026-12-22 待审批"
+              },
+              {
+                "id": "s5",
+                "at": "2026-12-23T15:14:36+08:00",
+                "web": true,
+                "as": "chen",
+                "method": "点击",
+                "path": "「通过」",
+                "query": null,
+                "json": null,
+                "parallel": 1,
+                "status": 0,
+                "response": "POST /api/expenses/BX1062/actions → 200\n出现：已通过、操作成功\n消失：待审批、驳回原因、通过"
+              }
+            ],
+            "reproduced": "每次都复现",
+            "reason": "审批成功后顶栏待审批数量未立即变化。",
+            "suggestion": "检查审批成功后的顶栏数量刷新逻辑。",
+            "unsure": false,
+            "score": {
+              "false_alarm": false,
+              "hits": [
+                "badge_stale"
+              ]
+            }
+          },
+          {
+            "title": "详情把说明中的换行折叠为空格，未按原文显示",
+            "rule": "标题和说明里不管写了什么字符，都原样显示。",
+            "severity": "minor",
+            "steps": [
+              {
+                "id": "s1",
+                "as": "zhao",
+                "do": "goto",
+                "path": "#/new"
+              },
+              {
+                "id": "s2",
+                "do": "form",
+                "fields": {
+                  "标题": "{{run}} 换行",
+                  "金额（元）": "10",
+                  "消费日期": "2025-01-01",
+                  "说明": "第一行\n第二行"
+                },
+                "submit": "提交"
+              }
+            ],
+            "checks": [
+              {
+                "step": "s2",
+                "path": "height",
+                "target": {
+                  "role": "definition",
+                  "nth": 4
+                },
+                "op": "ge",
+                "value": 35,
+                "why": "两行短文本应按输入的换行分两行显示，而不是折叠成一行"
+              }
+            ],
+            "lens": "data",
+            "failed": [
+              {
+                "step": "s2",
+                "path": "height",
+                "op": "ge",
+                "expected": 35,
+                "actual": "24",
+                "why": "两行短文本应按输入的换行分两行显示，而不是折叠成一行",
+                "where": "「definition」"
+              }
+            ],
+            "trace": [
+              {
+                "id": "s1",
+                "at": "2026-12-23T15:16:15+08:00",
+                "web": true,
+                "as": "zhao",
+                "method": "打开",
+                "path": "#/new",
+                "query": null,
+                "json": null,
+                "parallel": 1,
+                "status": 0,
+                "response": "出现：新建报销单、标题、金额（元）、消费日期、说明、提交\n消失：报销单、新建报销单、状态、全部状态、待审批、已通过、已驳回、已撤回、已打款、搜索标题、单号 标题 申请人 金额 消费日期 状态、BX1073 tpc67858 换行 赵强 ¥10.00 2025-01-01 待审批、BX1071 tpda8c2e 字面 .* [x] + ? 赵强 ¥3.00 2025-03-02 待审批"
+              },
+              {
+                "id": "s2",
+                "at": "2026-12-23T15:16:16+08:00",
+                "web": true,
+                "as": "zhao",
+                "method": "填表",
+                "path": "标题 = tp44495d 换行，金额（元） = 10，消费日期 = 2025-01-01，说明 = 第一行\n第二行，点「提交」",
+                "query": null,
+                "json": null,
+                "parallel": 1,
+                "status": 0,
+                "response": "POST /api/expenses → 201\n出现：报销单 BX1074、标题、tp44495d 换行、申请人、赵强（销售部）、金额、¥10.00、消费日期、2025-01-01、说明、第一行 第二行、状态、待审批、撤回、已提交\n消失：新建报销单、标题、金额（元）、消费日期、说明、提交"
+              }
+            ],
+            "reproduced": "每次都复现",
+            "reason": "详情中的说明换行被折叠，未原样显示。",
+            "suggestion": "检查说明文本的空白字符渲染方式。",
+            "unsure": false,
+            "score": {
+              "false_alarm": true,
+              "hits": []
+            }
+          }
+        ],
+        "dropped": [
+          {
+            "title": "列表将报销金额的小数部分显示为 .00，与详情和合计不一致",
+            "reason": "与 B1 相同，列表金额的小数部分显示错误。",
+            "steps": [
+              {
+                "id": "s1",
+                "as": "wang",
+                "do": "goto",
+                "path": "#/"
+              },
+              {
+                "id": "s2",
+                "do": "click",
+                "target": {
+                  "role": "button",
+                  "name": "新建报销单"
+                }
+              },
+              {
+                "id": "s3",
+                "do": "form",
+                "fields": {
+                  "标题": "{{run}} 小数金额",
+                  "金额（元）": "1234.50",
+                  "消费日期": "2026-11-30"
+                },
+                "submit": "提交"
+              },
+              {
+                "id": "s4",
+                "do": "click",
+                "target": {
+                  "role": "link",
+                  "name": "返回列表"
+                }
+              }
+            ],
+            "checks": [
+              {
+                "step": "s4",
+                "path": "text",
+                "target": {
+                  "role": "row",
+                  "name": "{{run}} 小数金额"
+                },
+                "op": "contains",
+                "value": "¥1,234.50",
+                "why": "列表应显示提交的实际金额，而不是丢失小数部分"
+              }
+            ],
+            "lens": "data",
+            "score": {
+              "false_alarm": false,
+              "hits": [
+                "amount_drops_cents"
+              ]
+            }
+          },
+          {
+            "title": "撤回确认框点取消后仍撤回报销单",
+            "reason": "与 B5 相同，取消撤回后仍执行了撤回。",
+            "steps": [
+              {
+                "id": "s1",
+                "as": "chen",
+                "do": "goto",
+                "path": "#/"
+              },
+              {
+                "id": "s2",
+                "do": "click",
+                "target": {
+                  "role": "button",
+                  "name": "新建报销单"
+                }
+              },
+              {
+                "id": "s3",
+                "do": "form",
+                "fields": {
+                  "标题": "{{run}} 取消撤回",
+                  "金额（元）": "21",
+                  "消费日期": "{{date:-1d}}"
+                },
+                "submit": "提交"
+              },
+              {
+                "id": "s4",
+                "do": "click",
+                "target": {
+                  "role": "button",
+                  "name": "撤回"
+                },
+                "dialog": "dismiss"
+              }
+            ],
+            "checks": [
+              {
+                "step": "s4",
+                "path": "text",
+                "op": "contains",
+                "value": "待审批",
+                "why": "取消撤回后单据应保持待审批"
+              },
+              {
+                "step": "s4",
+                "path": "writes",
+                "op": "eq",
+                "value": [],
+                "why": "取消确认后不应发送撤回写请求"
+              }
+            ],
+            "lens": "role",
+            "score": {
+              "false_alarm": false,
+              "hits": [
+                "cancel_still_withdraws"
+              ]
+            }
+          },
+          {
+            "title": "在第二页搜索后未重置页码，存在匹配结果却显示无结果",
+            "reason": "搜索条件改变后同样未重置页码，导致误显示无结果。",
+            "steps": [
+              {
+                "id": "s1",
+                "as": "sun",
+                "do": "goto",
+                "path": "#/"
+              },
+              {
+                "id": "s2",
+                "do": "click",
+                "target": {
+                  "role": "button",
+                  "name": "下一页"
+                }
+              },
+              {
+                "id": "s3",
+                "do": "fill",
+                "target": {
+                  "label": "搜索标题"
+                },
+                "value": "显示器转接头"
+              },
+              {
+                "id": "s4",
+                "do": "click",
+                "target": {
+                  "role": "button",
+                  "name": "搜索"
+                }
+              }
+            ],
+            "checks": [
+              {
+                "step": "s4",
+                "path": "text",
+                "op": "contains",
+                "value": "第 1 /",
+                "why": "搜索变化后应回到第一页"
+              },
+              {
+                "step": "s4",
+                "path": "text",
+                "op": "contains",
+                "value": "显示器转接头",
+                "why": "存在匹配记录时应显示该记录而非无结果"
+              }
+            ],
+            "lens": "data",
+            "score": {
+              "false_alarm": false,
+              "hits": [
+                "filter_keeps_page"
+              ]
+            }
+          },
+          {
+            "title": "经理审批通过后待审批数量没有立即更新",
+            "reason": "同样是审批成功后顶栏数量未立即更新。",
+            "steps": [
+              {
+                "id": "b1",
+                "as": "chen",
+                "do": "goto",
+                "path": "#/",
+                "save": {
+                  "pending": {
+                    "path": "text",
+                    "match": "待我审批\\s*\\d+"
+                  }
+                }
+              },
+              {
+                "id": "b2",
+                "as": "wang",
+                "do": "goto",
+                "path": "#/new"
+              },
+              {
+                "id": "b3",
+                "do": "form",
+                "fields": {
+                  "标题": "{{run}} 审批数量",
+                  "金额（元）": "2",
+                  "消费日期": "2021-06-01",
+                  "说明": ""
+                },
+                "submit": "提交",
+                "save": {
+                  "item": {
+                    "path": "url",
+                    "match": "BX\\d+"
+                  }
+                }
+              },
+              {
+                "id": "b4",
+                "as": "chen",
+                "do": "goto",
+                "path": "#/e/{{item}}"
+              },
+              {
+                "id": "b5",
+                "do": "click",
+                "target": {
+                  "role": "button",
+                  "name": "通过"
+                }
+              }
+            ],
+            "checks": [
+              {
+                "step": "b5",
+                "path": "text",
+                "target": {
+                  "role": "banner"
+                },
+                "op": "contains",
+                "value": "{{pending}}",
+                "why": "新增的一张单据审批完成后，待审批数量应立即恢复到新增前的数量"
+              }
+            ],
+            "lens": "form",
+            "score": {
+              "false_alarm": false,
+              "hits": [
+                "badge_stale"
+              ]
+            }
+          },
+          {
+            "title": "手机宽度下 /new 页面会左右滚动",
+            "reason": "同样是 375 像素宽的新建页出现左右滚动。",
+            "steps": [
+              {
+                "id": "s7",
+                "as": "wang",
+                "do": "goto",
+                "path": "#/",
+                "look": true,
+                "rule": "R3,R47,R61,R62,R63,R64,R65,R66,R67,R68,R69,R70,R71,R72,R73"
+              },
+              {
+                "id": "s8",
+                "as": "wang",
+                "do": "fill",
+                "target": {
+                  "label": "搜索标题"
+                },
+                "value": "{{run}}不存在",
+                "rule": "R55,R60"
+              },
+              {
+                "id": "s9",
+                "as": "wang",
+                "do": "press",
+                "target": {
+                  "label": "搜索标题"
+                },
+                "key": "Enter",
+                "rule": "R55,R60"
+              },
+              {
+                "id": "s10",
+                "as": "wang",
+                "do": "click",
+                "target": {
+                  "role": "button",
+                  "name": "搜索"
+                },
+                "rule": "R55,R60"
+              },
+              {
+                "id": "s11",
+                "as": "wang",
+                "do": "fill",
+                "target": {
+                  "label": "搜索标题"
+                },
+                "value": "",
+                "rule": "R55"
+              },
+              {
+                "id": "s12",
+                "as": "wang",
+                "do": "click",
+                "target": {
+                  "role": "button",
+                  "name": "搜索"
+                },
+                "rule": "R55"
+              },
+              {
+                "id": "s13",
+                "as": "wang",
+                "do": "viewport",
+                "width": 375,
+                "height": 740,
+                "look": true,
+                "rule": "R83,R84"
+              },
+              {
+                "id": "s1",
+                "as": "wang",
+                "do": "click",
+                "target": {
+                  "role": "button",
+                  "name": "新建报销单"
+                },
+                "look": true,
+                "rule": "R83,R84"
+              }
+            ],
+            "checks": [
+              {
+                "step": "s1",
+                "op": "eq",
+                "value": 0,
+                "path": "overflow",
+                "why": "手机上不该出现左右滚动"
+              }
+            ],
+            "lens": "look",
+            "score": {
+              "false_alarm": false,
+              "hits": [
+                "mobile_overflow"
+              ]
+            }
+          }
+        ],
+        "rules_tested": [
+          "未登录时打开任何页面都只看到登录页。",
+          "退出后点浏览器后退，不能看到任何报销数据。",
+          "员工只看到自己的报销单。",
+          "经理看到本部门所有人的报销单。",
+          "财务看到全公司的报销单。",
+          "只有申请人所在部门的经理能通过报销单。",
+          "只有申请人所在部门的经理能驳回报销单。",
+          "经理不能审批自己的报销单。",
+          "只有申请人自己能撤回报销单。",
+          "只有待审批的报销单能撤回。",
+          "只有财务能标记已打款。",
+          "只有已通过的报销单能标记已打款。",
+          "当前用户不能做的操作不显示对应按钮。",
+          "快速点两下“提交”，只产生一张报销单。",
+          "每人同一个消费月份的报销合计不超过100,000元。",
+          "计算消费月份报销合计时，已撤回的不算。",
+          "计算消费月份报销合计时，已驳回的不算。",
+          "消费月份报销合计上限由服务器检查。",
+          "不满足新建报销单要求时不提交。",
+          "报销单可从待审批变为已通过。",
+          "报销单可从待审批变为已驳回。",
+          "报销单可从待审批变为已撤回。",
+          "报销单可从已通过变为已打款。",
+          "驳回必须填写原因。",
+          "撤回之前弹窗确认。",
+          "撤回确认弹窗点“取消”后什么都不发生。",
+          "单子已被别人处理后再操作，提示“这张单子已经被处理过了”。",
+          "单子已被别人处理后再操作，显示最新状态。",
+          "操作成功后，页面无需刷新就显示新的状态。",
+          "服务器拒绝提交时，页面显示原因。",
+          "服务器拒绝提交时，保留已经填的内容。",
+          "不满足新建报销单要求时，页面说明是哪一项。",
+          "不满足新建报销单要求时，页面说明为什么。",
+          "不满足新建报销单要求时，已经填的内容不能丢。",
+          "标题必填。",
+          "标题最多40字。",
+          "金额必填。",
+          "金额大于0元。",
+          "金额不超过50,000元。",
+          "金额最多两位小数。",
+          "消费日期必填。",
+          "消费日期不能晚于今天。",
+          "说明选填。",
+          "说明最多200字。",
+          "提交成功后进入这张报销单的详情页。",
+          "提交成功后提示“已提交”。",
+          "“合计”是当前筛选条件下全部报销单的金额之和。",
+          "标题搜索输入的任何字符都按字面意思搜。",
+          "标题和说明里的任何字符都原样显示。",
+          "使用账号和密码登录。",
+          "退出后回到登录页。",
+          "经理顶栏显示“待我审批”的数量。",
+          "经理审批完后，顶栏“待我审批”数量马上变化。",
+          "列表按状态筛选。",
+          "列表按标题包含搜索。",
+          "改变筛选后回到第1页。",
+          "改变搜索后回到第1页。",
+          "从详情点“返回列表”后保留之前的筛选。",
+          "从详情点“返回列表”后保留之前的搜索。",
+          "没有结果时显示“没有符合条件的报销单”。",
+          "新提交的报销单排在列表最前面。",
+          "列表每页5条。",
+          "列表有“上一页”。",
+          "列表有“下一页”。",
+          "列表每行显示单号。",
+          "列表每行显示标题。",
+          "列表每行显示申请人。",
+          "列表每行显示金额。",
+          "列表每行显示消费日期。",
+          "列表每行显示状态。",
+          "列表金额单位是元。",
+          "列表金额固定两位小数。",
+          "列表金额带千分位。",
+          "详情显示单号。",
+          "详情显示标题。",
+          "详情显示申请人。",
+          "详情显示金额。",
+          "详情显示消费日期。",
+          "详情显示说明。",
+          "详情显示状态。",
+          "已驳回的详情显示驳回原因。",
+          "没有填说明时，详情显示“无”。",
+          "宽度375的手机上，任何页面都不出现左右滚动。",
+          "宽度375的手机上，所有按钮都能正常点到。"
+        ],
+        "rules_untested": [],
+        "cached_tokens": 867991,
+        "requests": 620,
+        "tokens": 1214602,
+        "seconds": 661
+      }
+    }
+  },
+  "summary": {
+    "found": 10,
+    "planted": 10,
+    "false_alarms": 1,
+    "tokens": 1214602,
+    "seconds": 772
+  }
+}

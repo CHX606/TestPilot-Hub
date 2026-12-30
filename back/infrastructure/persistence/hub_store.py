@@ -33,6 +33,11 @@ class OptimisticLockError(RuntimeError):
     """乐观锁版本号不匹配（并发审批或修改冲突）。"""
 
 
+# 回归、缺陷单、修复提案自己不记属于哪个系统，跟着套件走
+EVERY_SYSTEM = "*"  # 团队经验的系统编号写它，表示所有系统都适用
+OF_SYSTEM = "suite_id IN (SELECT suite_id FROM test_suites WHERE tenant_id = ?)"
+
+
 class TestPilotStore:
     __test__ = False
 
@@ -170,6 +175,25 @@ class TestPilotStore:
                     created_at TEXT NOT NULL,
                     updated_at TEXT NOT NULL
                 );
+
+                -- 被测系统配置，一个系统一行，tenant_id 就是系统编号。default 没有这一行时是内置演示应用
+                CREATE TABLE IF NOT EXISTS target_profiles (
+                    tenant_id TEXT PRIMARY KEY,
+                    profile_json TEXT NOT NULL,
+                    updated_by TEXT,
+                    updated_at TEXT NOT NULL
+                );
+
+                -- 常用查询的索引：列表按时间倒序、按套件看回归
+                CREATE INDEX IF NOT EXISTS idx_suites_tenant_updated ON test_suites(tenant_id, updated_at);
+                CREATE INDEX IF NOT EXISTS idx_suites_status ON test_suites(status);
+                CREATE INDEX IF NOT EXISTS idx_versions_suite ON suite_versions(suite_id, version);
+                CREATE INDEX IF NOT EXISTS idx_runs_suite_created ON regression_runs(suite_id, created_at);
+                CREATE INDEX IF NOT EXISTS idx_runs_created ON regression_runs(created_at);
+                CREATE INDEX IF NOT EXISTS idx_runs_mode ON regression_runs(trigger_mode);
+                CREATE INDEX IF NOT EXISTS idx_defects_created ON defect_reports(created_at);
+                CREATE INDEX IF NOT EXISTS idx_healings_created ON healing_proposals(created_at);
+                CREATE INDEX IF NOT EXISTS idx_notes_updated ON experience_notes(updated_at);
                 """
             )
 
@@ -221,11 +245,15 @@ class TestPilotStore:
             conn.execute(
                 """
                 INSERT INTO suite_versions(suite_id, version, target_version, script_code, change_reason, author_id, created_at)
-                VALUES (?, 1, ?, ?, 'AI 初始探索生成并通过冒烟检查', ?, ?)
+                VALUES (?, 1, ?, ?, ?, ?, ?)
                 """,
-                (suite_id, target_version, script_code, creator_id, now),
+                (suite_id, target_version, script_code, str(data.get("change_reason") or "AI 初始探索生成并通过冒烟检查"), creator_id, now),
             )
         return self.get_suite(suite_id)  # type: ignore[return-value]
+
+    def set_suite_cases(self, suite_id: str, cases: list[dict[str, Any]]) -> None:
+        with self._connect() as conn:
+            conn.execute("UPDATE test_suites SET cases_json = ?, updated_at = ? WHERE suite_id = ?", (json.dumps(cases, ensure_ascii=False), _now_iso(), suite_id))
 
     def _deserialize_suite(self, row: sqlite3.Row) -> dict[str, Any]:
         d = dict(row)
@@ -235,6 +263,44 @@ class TestPilotStore:
         d["assumptions_and_questions"] = json.loads(d.pop("assumptions_json"))
         d["evidence_chunks"] = json.loads(d.pop("evidence_chunks_json"))
         return d
+
+    # ===== 被测系统配置 =====
+
+    def get_target_profile_json(self, tenant_id: str = "default") -> dict[str, Any] | None:
+        with self._connect() as conn:
+            row = conn.execute(
+                "SELECT profile_json FROM target_profiles WHERE tenant_id = ?", (tenant_id,)
+            ).fetchone()
+        return json.loads(row["profile_json"]) if row else None
+
+    def set_target_profile_json(
+        self, data: dict[str, Any] | None, *, tenant_id: str = "default", updated_by: str = ""
+    ) -> None:
+        """data 为 None 表示删掉配置、回到内置演示应用。"""
+        with self._connect() as conn:
+            if data is None:
+                conn.execute("DELETE FROM target_profiles WHERE tenant_id = ?", (tenant_id,))
+                return
+            conn.execute(
+                """
+                INSERT INTO target_profiles(tenant_id, profile_json, updated_by, updated_at) VALUES (?, ?, ?, ?)
+                ON CONFLICT(tenant_id) DO UPDATE SET
+                    profile_json = excluded.profile_json, updated_by = excluded.updated_by, updated_at = excluded.updated_at
+                """,
+                (tenant_id, json.dumps(data, ensure_ascii=False), updated_by, _now_iso()),
+            )
+
+    def list_target_profiles(self) -> list[dict[str, Any]]:
+        """存过的系统，按添加的先后。"""
+        with self._connect() as conn:
+            rows = conn.execute("SELECT tenant_id, profile_json FROM target_profiles ORDER BY rowid").fetchall()
+        return [{"id": r["tenant_id"], "profile": json.loads(r["profile_json"])} for r in rows]
+
+    def set_target_auth(self, style: str, *, base_url: str, tenant_id: str = "default") -> None:
+        """只改登录写法这一项，不碰别人同时在改的其他内容；地址已经换掉的就不改。"""
+        with self._connect() as conn:
+            conn.execute("UPDATE target_profiles SET profile_json = json_set(profile_json, '$.auth', ?) WHERE tenant_id = ? AND json_extract(profile_json, '$.base_url') = ?",
+                         (style, tenant_id, base_url))
 
     def get_suite(self, suite_id: str) -> dict[str, Any] | None:
         with self._connect() as conn:
@@ -251,6 +317,13 @@ class TestPilotStore:
             suite["version_history"] = [dict(v) for v in versions]
             return suite
 
+    # 列表用不到、又可能很大的列：脚本全文、冒烟输出、用例 / 假设 / 证据全文（详情接口仍然完整返回）
+    _SUITE_LIST_COLS = (
+        "suite_id, tenant_id, title, requirement_input, target_type, role_required, exclusive_env, visibility_tier, "
+        "status, target_version, version, creator_id, reviewer_id, smoke_passed, tokens_used, generation_ms, "
+        "created_at, updated_at, json_array_length(cases_json) AS cases_count"
+    )
+
     def list_suites(
         self,
         *,
@@ -258,23 +331,28 @@ class TestPilotStore:
         viewer_id: str | None = None,
         status: str | None = None,
     ) -> list[dict[str, Any]]:
+        sql = f"SELECT {self._SUITE_LIST_COLS} FROM test_suites WHERE tenant_id = ?"
+        args: list[Any] = [tenant_id]
+        if status:
+            sql += " AND status = ?"
+            args.append(status)
+        if viewer_id:  # 别人的私人草稿不显示
+            sql += " AND (visibility_tier <> 'personal_draft' OR creator_id = ?)"
+            args.append(viewer_id)
+        sql += " ORDER BY updated_at DESC"
         with self._connect() as conn:
-            rows = conn.execute(
-                "SELECT * FROM test_suites WHERE tenant_id = ? ORDER BY updated_at DESC",
-                (tenant_id,),
-            ).fetchall()
+            rows = conn.execute(sql, args).fetchall()
         results: list[dict[str, Any]] = []
         for r in rows:
-            item = self._deserialize_suite(r)
-            if (
-                item["visibility_tier"] == "personal_draft"
-                and viewer_id
-                and item["creator_id"] != viewer_id
-            ):
-                continue
-            if status and item["status"] != status:
-                continue
-            results.append(item)
+            d = dict(r)
+            d["exclusive_env"] = bool(d["exclusive_env"])
+            d["smoke_passed"] = bool(d["smoke_passed"])
+            # 兼容前端类型：列表里只给条数，不给用例全文
+            d["cases"] = []
+            d["assumptions_and_questions"] = []
+            d["evidence_chunks"] = []
+            d["script_code"] = ""
+            results.append(d)
         return results
 
     def review_suite(
@@ -443,7 +521,7 @@ class TestPilotStore:
         d["cleanup_summary"] = json.loads(d.pop("cleanup_summary_json"))
         return d
 
-    def list_regression_runs(self, *, suite_id: str | None = None, limit: int = 50) -> list[dict[str, Any]]:
+    def list_regression_runs(self, *, suite_id: str | None = None, tenant_id: str = "default", limit: int = 50) -> list[dict[str, Any]]:
         with self._connect() as conn:
             if suite_id:
                 rows = conn.execute(
@@ -452,8 +530,8 @@ class TestPilotStore:
                 ).fetchall()
             else:
                 rows = conn.execute(
-                    "SELECT * FROM regression_runs ORDER BY created_at DESC LIMIT ?",
-                    (limit,),
+                    f"SELECT * FROM regression_runs WHERE {OF_SYSTEM} ORDER BY created_at DESC LIMIT ?",
+                    (tenant_id, limit),
                 ).fetchall()
         return [self._deserialize_run(r) for r in rows]
 
@@ -505,10 +583,10 @@ class TestPilotStore:
         d["evidence_chunk_ids"] = json.loads(d.pop("evidence_chunk_ids_json"))
         return d
 
-    def list_defect_reports(self, *, limit: int = 50) -> list[dict[str, Any]]:
+    def list_defect_reports(self, *, tenant_id: str = "default", limit: int = 50) -> list[dict[str, Any]]:
         with self._connect() as conn:
             rows = conn.execute(
-                "SELECT * FROM defect_reports ORDER BY created_at DESC LIMIT ?", (limit,)
+                f"SELECT * FROM defect_reports WHERE {OF_SYSTEM} ORDER BY created_at DESC LIMIT ?", (tenant_id, limit)
             ).fetchall()
         return [self._deserialize_defect(r) for r in rows]
 
@@ -564,10 +642,10 @@ class TestPilotStore:
             ).fetchone()
         return self._deserialize_proposal(row) if row else None
 
-    def list_healing_proposals(self, *, limit: int = 50) -> list[dict[str, Any]]:
+    def list_healing_proposals(self, *, tenant_id: str = "default", limit: int = 50) -> list[dict[str, Any]]:
         with self._connect() as conn:
             rows = conn.execute(
-                "SELECT * FROM healing_proposals ORDER BY created_at DESC LIMIT ?", (limit,)
+                f"SELECT * FROM healing_proposals WHERE {OF_SYSTEM} ORDER BY created_at DESC LIMIT ?", (tenant_id, limit)
             ).fetchall()
         return [self._deserialize_proposal(r) for r in rows]
 
@@ -689,22 +767,27 @@ class TestPilotStore:
         tier = "team_shared" if action == "approve" else "frozen"
         status = "PUBLISHED" if action == "approve" else "FROZEN"
         with self._connect() as conn:
-            conn.execute(
+            # 只审“待审核”的：私人草稿不能被别人发布；两个人同时审，只有先到的生效
+            cur = conn.execute(
                 """
                 UPDATE experience_notes
                 SET tier = ?, status = ?, reviewer_id = ?, version = version + 1, updated_at = ?
-                WHERE note_id = ?
+                WHERE note_id = ? AND status = 'PENDING_REVIEW'
                 """,
                 (tier, status, reviewer_id, _now_iso(), note_id),
             )
             row = conn.execute("SELECT * FROM experience_notes WHERE note_id = ?", (note_id,)).fetchone()
         if not row:
             raise ValueError("经验记录不存在")
+        if cur.rowcount != 1:
+            raise OptimisticLockError("这条经验不在待审核状态（可能已被别人处理，或是个人草稿），请刷新后再看")
         return dict(row)
 
-    def list_experience_notes(self, *, viewer_id: str | None = None) -> list[dict[str, Any]]:
+    def list_experience_notes(self, *, viewer_id: str | None = None, tenant_id: str | None = None) -> list[dict[str, Any]]:
+        """给了 tenant_id 就只要这个系统的，加上所有系统都适用的。"""
+        where, args = ("WHERE tenant_id IN (?, ?)", (tenant_id, EVERY_SYSTEM)) if tenant_id else ("", ())
         with self._connect() as conn:
-            rows = conn.execute("SELECT * FROM experience_notes ORDER BY updated_at DESC").fetchall()
+            rows = conn.execute(f"SELECT * FROM experience_notes {where} ORDER BY updated_at DESC", args).fetchall()
         out = []
         for r in rows:
             item = dict(r)
@@ -715,62 +798,79 @@ class TestPilotStore:
 
     # ===== 四大核心质量效能度量聚合 =====
 
-    def compute_efficiency_metrics(self) -> dict[str, Any]:
+    def compute_efficiency_metrics(self, tenant_id: str = "default") -> dict[str, Any]:
+        # 只取统计要用的几个数，在库里算好，不把整行（含用例脚本、日志）读进内存
         with self._connect() as conn:
-            suites = [dict(r) for r in conn.execute("SELECT * FROM test_suites").fetchall()]
-            runs = [dict(r) for r in conn.execute("SELECT * FROM regression_runs").fetchall()]
-            proposals = [dict(r) for r in conn.execute("SELECT * FROM healing_proposals").fetchall()]
-            defects = [dict(r) for r in conn.execute("SELECT * FROM defect_reports").fetchall()]
+            su = conn.execute(
+                """
+                SELECT COUNT(*) AS n,
+                       SUM(status IN ('APPROVED','REJECTED','FROZEN')) AS reviewed,
+                       SUM(status = 'APPROVED') AS approved,
+                       COALESCE(SUM(tokens_used), 0) AS tokens,
+                       COALESCE(SUM(CASE WHEN generation_ms > 0 THEN generation_ms END), 0) AS ms_sum,
+                       SUM(generation_ms > 0) AS ms_n
+                FROM test_suites WHERE tenant_id = ?
+                """, (tenant_id,)
+            ).fetchone()
+            hp = conn.execute(
+                f"""
+                SELECT COUNT(*) AS n,
+                       SUM(status IN ('APPROVED','REJECTED')) AS reviewed,
+                       SUM(status = 'APPROVED') AS approved,
+                       COALESCE(SUM(tokens_used), 0) AS tokens,
+                       COALESCE(SUM(CASE WHEN healing_ms > 0 THEN healing_ms END), 0) AS ms_sum,
+                       SUM(healing_ms > 0) AS ms_n
+                FROM healing_proposals WHERE {OF_SYSTEM}
+                """, (tenant_id,)
+            ).fetchone()
+            df = conn.execute(f"SELECT COUNT(*) AS n, COALESCE(SUM(tokens_used), 0) AS tokens FROM defect_reports WHERE {OF_SYSTEM}", (tenant_id,)).fetchone()
+            ci = conn.execute(
+                f"""
+                SELECT COUNT(*) AS n,
+                       SUM(passed = 0 AND triage_status IN ('HEALING_PROPOSED','HEALED')) AS false_pos,
+                       SUM(passed = 0 AND triage_status = 'REAL_BUG') AS real_bug,
+                       AVG(duration_ms) AS mean_ms,
+                       COALESCE(SUM(llm_tokens_used), 0) AS tokens,
+                       SUM(llm_tokens_used = 0) AS zero_token
+                FROM regression_runs WHERE trigger_mode = 'ci_deterministic' AND {OF_SYSTEM}
+                """, (tenant_id,)
+            ).fetchone()
+        return self._metrics_from_counts(su, hp, df, ci)
 
-        reviewed_suites = [s for s in suites if s["status"] in {"APPROVED", "REJECTED", "FROZEN"}]
-        approved_suites = [s for s in reviewed_suites if s["status"] == "APPROVED"]
-
-        reviewed_healings = [p for p in proposals if p["status"] in {"APPROVED", "REJECTED"}]
-        approved_healings = [p for p in reviewed_healings if p["status"] == "APPROVED"]
-
-        total_reviewed = len(reviewed_suites) + len(reviewed_healings)
-        total_adopted = len(approved_suites) + len(approved_healings)
+    @staticmethod
+    def _metrics_from_counts(su: Any, hp: Any, df: Any, ci: Any) -> dict[str, Any]:
+        n = lambda v: int(v or 0)  # noqa: E731
+        suites_reviewed, suites_approved = n(su["reviewed"]), n(su["approved"])
+        heal_reviewed, heal_approved = n(hp["reviewed"]), n(hp["approved"])
+        total_reviewed = suites_reviewed + heal_reviewed
+        total_adopted = suites_approved + heal_approved
         adoption_rate = round(total_adopted / total_reviewed, 4) if total_reviewed else 0.0
 
-        ci_runs = [r for r in runs if r["trigger_mode"] == "ci_deterministic"]
-        # 误报指：非被测系统真实缺陷（SCRIPT_STALE / HEALABLE）引起的回归报错
-        false_positive_runs = [
-            r for r in ci_runs if (not r["passed"]) and r["triage_status"] in {"HEALING_PROPOSED", "HEALED"}
-        ]
-        real_bug_runs = [r for r in ci_runs if (not r["passed"]) and r["triage_status"] == "REAL_BUG"]
-        false_positive_rate = (
-            round(len(false_positive_runs) / len(ci_runs), 4) if ci_runs else 0.0
-        )
+        ci_count = n(ci["n"])
+        false_pos, real_bug = n(ci["false_pos"]), n(ci["real_bug"])
+        false_positive_rate = round(false_pos / ci_count, 4) if ci_count else 0.0
 
-        ci_durations = [float(r["duration_ms"]) for r in ci_runs]
-        ai_gen_durations = [float(s["generation_ms"]) for s in suites if float(s["generation_ms"]) > 0]
-        ai_heal_durations = [float(p["healing_ms"]) for p in proposals if float(p["healing_ms"]) > 0]
-        ai_durations = ai_gen_durations + ai_heal_durations
-
-        gen_tokens = sum(int(s["tokens_used"]) for s in suites)
-        heal_tokens = sum(int(p["tokens_used"]) for p in proposals)
-        triage_tokens = sum(int(d["tokens_used"]) for d in defects)
-        ci_tokens = sum(int(r["llm_tokens_used"]) for r in ci_runs)
-        ai_task_count = len(suites) + len(proposals) + len(defects)
-
-        mean_ci_ms = round(mean(ci_durations), 2) if ci_durations else 0.0
-        mean_ai_ms = round(mean(ai_durations), 2) if ai_durations else 0.0
+        ai_n = n(su["ms_n"]) + n(hp["ms_n"])
+        mean_ci_ms = round(float(ci["mean_ms"]), 2) if ci_count and ci["mean_ms"] is not None else 0.0
+        mean_ai_ms = round((float(su["ms_sum"]) + float(hp["ms_sum"])) / ai_n, 2) if ai_n else 0.0
         speedup = round(mean_ai_ms / mean_ci_ms, 2) if mean_ci_ms > 0 and mean_ai_ms > 0 else 0.0
 
+        gen_tokens, heal_tokens, triage_tokens, ci_tokens = n(su["tokens"]), n(hp["tokens"]), n(df["tokens"]), n(ci["tokens"])
+        ai_task_count = n(su["n"]) + n(hp["n"]) + n(df["n"])
         return {
             "adoption_metrics": {
                 "overall_adoption_rate": adoption_rate,
-                "suites_approved": len(approved_suites),
-                "suites_reviewed": len(reviewed_suites),
-                "healings_approved": len(approved_healings),
-                "healings_reviewed": len(reviewed_healings),
+                "suites_approved": suites_approved,
+                "suites_reviewed": suites_reviewed,
+                "healings_approved": heal_approved,
+                "healings_reviewed": heal_reviewed,
             },
             "false_positive_metrics": {
                 "false_positive_rate": false_positive_rate,
-                "false_positive_runs": len(false_positive_runs),
-                "real_bug_catches": len(real_bug_runs),
-                "total_ci_runs": len(ci_runs),
-                "defect_reports_count": len(defects),
+                "false_positive_runs": false_pos,
+                "real_bug_catches": real_bug,
+                "total_ci_runs": ci_count,
+                "defect_reports_count": n(df["n"]),
             },
             "latency_comparison": {
                 "ci_deterministic_mean_ms": mean_ci_ms,
@@ -783,16 +883,15 @@ class TestPilotStore:
                 "ai_healing_and_triage_tokens": heal_tokens + triage_tokens,
                 "total_tokens": gen_tokens + heal_tokens + triage_tokens + ci_tokens,
                 "avg_tokens_per_ai_task": (
-                    round((gen_tokens + heal_tokens + triage_tokens) / ai_task_count, 1)
-                    if ai_task_count
-                    else 0.0
+                    round((gen_tokens + heal_tokens + triage_tokens) / ai_task_count, 1) if ai_task_count else 0.0
                 ),
-                "zero_token_ci_runs": len([r for r in ci_runs if int(r["llm_tokens_used"]) == 0]),
+                "zero_token_ci_runs": n(ci["zero_token"]),
             },
             "totals": {
-                "suites": len(suites),
-                "ci_runs": len(ci_runs),
-                "defects": len(defects),
-                "healing_proposals": len(proposals),
+                "suites": n(su["n"]),
+                "ci_runs": ci_count,
+                "defects": n(df["n"]),
+                "healing_proposals": n(hp["n"]),
             },
         }
+

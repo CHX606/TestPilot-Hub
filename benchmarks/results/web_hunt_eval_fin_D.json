@@ -1,0 +1,2052 @@
+{
+  "model": "gpt-6.1-terra",
+  "rounds": {
+    "D": {
+      "planted": 8,
+      "found": [
+        "badge_covers_title",
+        "bar_wrong_width",
+        "count_stale",
+        "done_can_move",
+        "mobile_save_covered",
+        "same_name_overwrites",
+        "size_unchecked",
+        "upload_error_silent"
+      ],
+      "missed": [],
+      "false_alarms": 0,
+      "unexplained": [],
+      "judge_lost": [],
+      "tokens": 1205695,
+      "steps": 551,
+      "seconds": 675,
+      "detail": {
+        "bugs": [
+          {
+            "title": "已完成卡片可拖回待办并被保存，且没有禁止提示",
+            "rule": "已完成的卡片不能再拖回待办或进行中，提示“已完成的不能再改”。",
+            "severity": "major",
+            "steps": [
+              {
+                "id": "s1",
+                "as": "lin",
+                "do": "goto",
+                "path": "#/"
+              },
+              {
+                "id": "s2",
+                "do": "fill",
+                "target": {
+                  "label": "新卡片标题"
+                },
+                "value": "{{run}} 完成后回退"
+              },
+              {
+                "id": "s3",
+                "do": "click",
+                "target": {
+                  "role": "button",
+                  "name": "新建"
+                }
+              },
+              {
+                "id": "s4",
+                "do": "drag",
+                "target": {
+                  "text": "{{run}} 完成后回退"
+                },
+                "to": {
+                  "role": "region",
+                  "name": "已完成"
+                }
+              },
+              {
+                "id": "s5",
+                "do": "drag",
+                "target": {
+                  "text": "{{run}} 完成后回退"
+                },
+                "to": {
+                  "role": "region",
+                  "name": "待办"
+                }
+              },
+              {
+                "id": "s6",
+                "do": "reload"
+              }
+            ],
+            "checks": [
+              {
+                "step": "s5",
+                "path": "text",
+                "target": {
+                  "role": "alert"
+                },
+                "op": "contains",
+                "value": "已完成的不能再改",
+                "why": "拒绝回退时应提示原因"
+              },
+              {
+                "step": "s6",
+                "path": "text",
+                "target": {
+                  "role": "region",
+                  "name": "已完成"
+                },
+                "op": "contains",
+                "value": "{{run}} 完成后回退",
+                "why": "卡片应始终保留在已完成列"
+              }
+            ],
+            "lens": "form",
+            "failed": [
+              {
+                "step": "s5",
+                "path": "text",
+                "op": "contains",
+                "expected": "已完成的不能再改",
+                "actual": "",
+                "why": "拒绝回退时应提示原因",
+                "where": "「错误提示」"
+              },
+              {
+                "step": "s6",
+                "path": "text",
+                "op": "contains",
+                "expected": "tpb53e7c 完成后回退",
+                "actual": "已完成（3） tpacb761 lin权限测试 截止 2026-12-30 林一 100% tp21bd46 列表 01 & 测试 截止 2026-12-30 林一 100% tpc658c7 进度核验 截止 2026-12-30 林一 100%",
+                "why": "卡片应始终保留在已完成列",
+                "where": "「已完成」"
+              }
+            ],
+            "trace": [
+              {
+                "id": "s1",
+                "at": "2026-12-23T14:58:21+08:00",
+                "web": true,
+                "as": "lin",
+                "method": "打开",
+                "path": "#/",
+                "query": null,
+                "json": null,
+                "parallel": 1,
+                "status": 0,
+                "response": ""
+              },
+              {
+                "id": "s2",
+                "at": "2026-12-23T14:58:22+08:00",
+                "web": true,
+                "as": "lin",
+                "method": "填写",
+                "path": "「新卡片标题」 = tpb53e7c 完成后回退",
+                "query": null,
+                "json": null,
+                "parallel": 1,
+                "status": 0,
+                "response": ""
+              },
+              {
+                "id": "s3",
+                "at": "2026-12-23T14:58:22+08:00",
+                "web": true,
+                "as": "lin",
+                "method": "点击",
+                "path": "「新建」",
+                "query": null,
+                "json": null,
+                "parallel": 1,
+                "status": 0,
+                "response": "POST /api/cards → 201\n出现：新卡片标题、待办（23）、tpb53e7c 完成后回退、截止 2026-12-30 林一、0%\n消失：新卡片标题 tpb53e7c 完成后回退、待办（22）"
+              },
+              {
+                "id": "s4",
+                "at": "2026-12-23T14:58:23+08:00",
+                "web": true,
+                "as": "lin",
+                "method": "拖动",
+                "path": "「tpb53e7c 完成后回退」 到 「已完成」",
+                "query": null,
+                "json": null,
+                "parallel": 1,
+                "status": 0,
+                "response": "POST /api/cards/C29/move → 200\n出现：tpb53e7c 完成后回退、截止 2026-12-30 林一、100%\n消失：tpb53e7c 完成后回退、截止 2026-12-30 林一、0%"
+              },
+              {
+                "id": "s5",
+                "at": "2026-12-23T14:58:23+08:00",
+                "web": true,
+                "as": "lin",
+                "method": "拖动",
+                "path": "「tpb53e7c 完成后回退」 到 「待办」",
+                "query": null,
+                "json": null,
+                "parallel": 1,
+                "status": 0,
+                "response": "POST /api/cards/C29/move → 200\n出现：tpb53e7c 完成后回退、截止 2026-12-30 林一、100%\n消失：tpb53e7c 完成后回退、截止 2026-12-30 林一、100%"
+              },
+              {
+                "id": "s6",
+                "at": "2026-12-23T14:58:23+08:00",
+                "web": true,
+                "as": "lin",
+                "method": "刷新页面",
+                "path": "",
+                "query": null,
+                "json": null,
+                "parallel": 1,
+                "status": 0,
+                "response": ""
+              }
+            ],
+            "reproduced": "每次都复现",
+            "reason": "已完成卡片可回退到待办并保存，且未提示禁止回退。",
+            "suggestion": "在移动接口和页面校验已完成卡片的状态变更。",
+            "unsure": false,
+            "score": {
+              "false_alarm": false,
+              "hits": [
+                "done_can_move"
+              ]
+            }
+          },
+          {
+            "title": "同名附件上传后覆盖原附件",
+            "rule": "两个附件同名时都保留，不能互相覆盖。",
+            "severity": "major",
+            "steps": [
+              {
+                "id": "b1",
+                "as": "lin",
+                "do": "goto",
+                "path": "#/"
+              },
+              {
+                "id": "b2",
+                "do": "form",
+                "fields": {
+                  "新卡片标题": "{{run}} 同名附件"
+                },
+                "submit": "新建"
+              },
+              {
+                "id": "b3",
+                "do": "click",
+                "target": {
+                  "role": "link",
+                  "name": "{{run}} 同名附件"
+                }
+              },
+              {
+                "id": "b4",
+                "do": "upload",
+                "target": {
+                  "css": "input[type=file]"
+                },
+                "files": [
+                  {
+                    "name": "同名.png",
+                    "kb": 20
+                  }
+                ]
+              },
+              {
+                "id": "b5",
+                "do": "upload",
+                "target": {
+                  "css": "input[type=file]"
+                },
+                "files": [
+                  {
+                    "name": "同名.png",
+                    "kb": 30
+                  }
+                ]
+              }
+            ],
+            "checks": [
+              {
+                "step": "b5",
+                "path": "count",
+                "target": {
+                  "role": "img",
+                  "name": "同名.png"
+                },
+                "op": "eq",
+                "value": 2,
+                "why": "两个同名图片应分别保留"
+              },
+              {
+                "step": "b5",
+                "path": "text",
+                "op": "contains",
+                "value": "同名.png 20 KB",
+                "why": "原附件及其大小应保留"
+              }
+            ],
+            "lens": "data",
+            "failed": [
+              {
+                "step": "b5",
+                "path": "count",
+                "op": "eq",
+                "expected": 2,
+                "actual": "1",
+                "why": "两个同名图片应分别保留",
+                "where": "「同名.png」"
+              },
+              {
+                "step": "b5",
+                "path": "text",
+                "op": "contains",
+                "expected": "同名.png 20 KB",
+                "actual": "活动看板 林一 tp67351b 同名附件 状态：待办 进度：0% 负责人：林一 附件 同名.png 30 KB 删除 上传附件 返回看板 活动筹备组内部使用",
+                "why": "原附件及其大小应保留",
+                "where": ""
+              }
+            ],
+            "trace": [
+              {
+                "id": "b1",
+                "at": "2026-12-23T14:58:26+08:00",
+                "web": true,
+                "as": "lin",
+                "method": "打开",
+                "path": "#/",
+                "query": null,
+                "json": null,
+                "parallel": 1,
+                "status": 0,
+                "response": ""
+              },
+              {
+                "id": "b2",
+                "at": "2026-12-23T14:58:27+08:00",
+                "web": true,
+                "as": "lin",
+                "method": "填表",
+                "path": "新卡片标题 = tp67351b 同名附件，点「新建」",
+                "query": null,
+                "json": null,
+                "parallel": 1,
+                "status": 0,
+                "response": "POST /api/cards → 201\n出现：待办（25）、tp67351b 同名附件、截止 2026-12-30 林一、0%\n消失：待办（24）"
+              },
+              {
+                "id": "b3",
+                "at": "2026-12-23T14:58:27+08:00",
+                "web": true,
+                "as": "lin",
+                "method": "点击",
+                "path": "「tp67351b 同名附件」",
+                "query": null,
+                "json": null,
+                "parallel": 1,
+                "status": 0,
+                "response": "出现：tp67351b 同名附件、状态：待办 进度：0% 负责人：林一、还没有附件、上传附件、返回看板\n消失：新卡片标题、新建、待办、待办（25）、预订场地、截止 2026-12-17 已逾期 林一、100%、采购伴手礼、截止 2026-12-21 已逾期 何苗、10%、tpc658c7 <b>&\\\"' 测试、截止 2026-12-30 林一、tpc658c7 长标题长标题长标题长标题长标题长标题长标题长标题长标题长标题长标题长标题长标题长标题、tpc66e6a 正常新建"
+              },
+              {
+                "id": "b4",
+                "at": "2026-12-23T14:58:27+08:00",
+                "web": true,
+                "as": "lin",
+                "method": "上传",
+                "path": "「input[type=file]」 ← 同名.png（20 KB）",
+                "query": null,
+                "json": null,
+                "parallel": 1,
+                "status": 0,
+                "response": "POST /api/cards/C31/files → 201\n出现：同名.png、同名.png 20 KB、删除\n消失：还没有附件"
+              },
+              {
+                "id": "b5",
+                "at": "2026-12-23T14:58:27+08:00",
+                "web": true,
+                "as": "lin",
+                "method": "上传",
+                "path": "「input[type=file]」 ← 同名.png（30 KB）",
+                "query": null,
+                "json": null,
+                "parallel": 1,
+                "status": 0,
+                "response": "POST /api/cards/C31/files → 201\n出现：同名.png 30 KB\n消失：同名.png 20 KB"
+              }
+            ],
+            "reproduced": "每次都复现",
+            "reason": "上传同名附件后原附件从列表消失，未保留两个附件。",
+            "suggestion": "排查附件存储和列表是否错误地以文件名作为唯一键。",
+            "unsure": false,
+            "score": {
+              "false_alarm": false,
+              "hits": [
+                "same_name_overwrites"
+              ]
+            }
+          },
+          {
+            "title": "超过2 MB的附件可以上传成功",
+            "rule": "在卡片详情里上传附件，只能是 png、jpg、pdf，每个不超过 2 MB。不符合时不上传，并说明原因。",
+            "severity": "major",
+            "steps": [
+              {
+                "id": "s1",
+                "as": "lin",
+                "do": "goto",
+                "path": "#/"
+              },
+              {
+                "id": "s2",
+                "do": "form",
+                "fields": {
+                  "新卡片标题": "{{run}} 附件超限"
+                },
+                "submit": "新建"
+              },
+              {
+                "id": "s3",
+                "do": "click",
+                "target": {
+                  "role": "link",
+                  "name": "{{run}} 附件超限"
+                }
+              },
+              {
+                "id": "s4",
+                "do": "upload",
+                "target": {
+                  "css": "input[type=file]"
+                },
+                "files": [
+                  {
+                    "name": "{{run}} 超限.pdf",
+                    "kb": 2049
+                  }
+                ]
+              }
+            ],
+            "checks": [
+              {
+                "step": "s4",
+                "path": "text",
+                "op": "not_contains",
+                "value": "{{run}} 超限.pdf",
+                "why": "超出2 MB的文件不应进入附件列表"
+              },
+              {
+                "step": "s4",
+                "path": "text",
+                "target": {
+                  "role": "alert"
+                },
+                "op": "ne",
+                "value": "",
+                "why": "应说明大小不符合要求"
+              }
+            ],
+            "lens": "form",
+            "failed": [
+              {
+                "step": "s4",
+                "path": "text",
+                "op": "not_contains",
+                "expected": "tp1adfa9 超限.pdf",
+                "actual": "活动看板 林一 tp1adfa9 附件超限 状态：待办 进度：0% 负责人：林一 附件 tp1adfa9 超限.pdf 2.0 MB 删除 上传附件 返回看板 活动筹备组内部使用",
+                "why": "超出2 MB的文件不应进入附件列表",
+                "where": ""
+              },
+              {
+                "step": "s4",
+                "path": "text",
+                "op": "ne",
+                "expected": "",
+                "actual": "",
+                "why": "应说明大小不符合要求",
+                "where": "「错误提示」"
+              }
+            ],
+            "trace": [
+              {
+                "id": "s1",
+                "at": "2026-12-23T14:59:18+08:00",
+                "web": true,
+                "as": "lin",
+                "method": "打开",
+                "path": "#/",
+                "query": null,
+                "json": null,
+                "parallel": 1,
+                "status": 0,
+                "response": ""
+              },
+              {
+                "id": "s2",
+                "at": "2026-12-23T14:59:19+08:00",
+                "web": true,
+                "as": "lin",
+                "method": "填表",
+                "path": "新卡片标题 = tp1adfa9 附件超限，点「新建」",
+                "query": null,
+                "json": null,
+                "parallel": 1,
+                "status": 0,
+                "response": "POST /api/cards → 201\n出现：待办（31）、截止 2026-12-30 林一、0%、tp1adfa9 附件超限\n消失：待办（30）"
+              },
+              {
+                "id": "s3",
+                "at": "2026-12-23T14:59:19+08:00",
+                "web": true,
+                "as": "lin",
+                "method": "点击",
+                "path": "「tp1adfa9 附件超限」",
+                "query": null,
+                "json": null,
+                "parallel": 1,
+                "status": 0,
+                "response": "出现：tp1adfa9 附件超限、状态：待办 进度：0% 负责人：林一、还没有附件、上传附件、返回看板\n消失：新卡片标题、新建、待办、待办（31）、预订场地、截止 2026-12-17 已逾期 林一、100%、采购伴手礼、截止 2026-12-21 已逾期 何苗、10%、tpc658c7 <b>&\\\"' 测试、截止 2026-12-30 林一、tpc658c7 长标题长标题长标题长标题长标题长标题长标题长标题长标题长标题长标题长标题长标题长标题、tpc66e6a 正常新建"
+              },
+              {
+                "id": "s4",
+                "at": "2026-12-23T14:59:19+08:00",
+                "web": true,
+                "as": "lin",
+                "method": "上传",
+                "path": "「input[type=file]」 ← tp1adfa9 超限.pdf（2049 KB）",
+                "query": null,
+                "json": null,
+                "parallel": 1,
+                "status": 0,
+                "response": "POST /api/cards/C42/files → 201\n出现：tp1adfa9 超限.pdf 2.0 MB、删除\n消失：还没有附件"
+              }
+            ],
+            "reproduced": "每次都复现",
+            "reason": "超过 2 MB 的附件上传成功，且未说明原因。",
+            "suggestion": "检查上传前及服务端的文件大小校验。",
+            "unsure": false,
+            "score": {
+              "false_alarm": false,
+              "hits": [
+                "size_unchecked",
+                "upload_error_silent"
+              ]
+            }
+          },
+          {
+            "title": "手机宽度下页脚覆盖看板内容",
+            "rule": "在宽度 375 的手机上能正常使用，所有按钮都看得见、点得到。",
+            "severity": "major",
+            "steps": [
+              {
+                "id": "b1",
+                "as": "lin",
+                "do": "goto",
+                "path": "#/"
+              },
+              {
+                "id": "b2",
+                "do": "form",
+                "fields": {
+                  "新卡片标题": "{{run}} 手机可见"
+                },
+                "submit": "新建"
+              },
+              {
+                "id": "b3",
+                "do": "viewport",
+                "width": 375,
+                "height": 812
+              }
+            ],
+            "checks": [
+              {
+                "step": "b3",
+                "path": "covered",
+                "target": {
+                  "role": "article",
+                  "name": "{{run}} 手机可见"
+                },
+                "op": "eq",
+                "value": 0,
+                "why": "手机上卡片内容不应被页脚覆盖"
+              }
+            ],
+            "lens": "data",
+            "failed": [
+              {
+                "step": "b3",
+                "path": "covered",
+                "op": "eq",
+                "expected": 0,
+                "actual": "100",
+                "why": "手机上卡片内容不应被页脚覆盖",
+                "where": "「tpc754cc 手机可见」"
+              }
+            ],
+            "trace": [
+              {
+                "id": "b1",
+                "at": "2026-12-23T14:59:43+08:00",
+                "web": true,
+                "as": "lin",
+                "method": "打开",
+                "path": "#/",
+                "query": null,
+                "json": null,
+                "parallel": 1,
+                "status": 0,
+                "response": ""
+              },
+              {
+                "id": "b2",
+                "at": "2026-12-23T14:59:44+08:00",
+                "web": true,
+                "as": "lin",
+                "method": "填表",
+                "path": "新卡片标题 = tpc754cc 手机可见，点「新建」",
+                "query": null,
+                "json": null,
+                "parallel": 1,
+                "status": 0,
+                "response": "POST /api/cards → 201\n出现：待办（41）、截止 2026-12-30 林一、0%、tpc754cc 手机可见\n消失：待办（40）"
+              },
+              {
+                "id": "b3",
+                "at": "2026-12-23T14:59:44+08:00",
+                "web": true,
+                "as": "lin",
+                "method": "窗口改为",
+                "path": "375×812",
+                "query": null,
+                "json": null,
+                "parallel": 1,
+                "status": 0,
+                "response": ""
+              }
+            ],
+            "reproduced": "每次都复现",
+            "reason": "375 宽度下页脚覆盖卡片内容，影响手机使用。",
+            "suggestion": "检查手机布局中页脚定位和内容区域留白。",
+            "unsure": false,
+            "score": {
+              "false_alarm": false,
+              "hits": [
+                "mobile_save_covered"
+              ]
+            }
+          },
+          {
+            "title": "看板卡片标题被负责人标签遮挡",
+            "rule": "标题较长时换行，完整显示，不能截断。",
+            "severity": "minor",
+            "steps": [
+              {
+                "id": "b1",
+                "as": "lin",
+                "do": "goto",
+                "path": "#/"
+              },
+              {
+                "id": "b2",
+                "do": "form",
+                "fields": {
+                  "新卡片标题": "{{run}} 标题遮挡检查"
+                },
+                "submit": "新建"
+              }
+            ],
+            "checks": [
+              {
+                "step": "b2",
+                "path": "covered",
+                "target": {
+                  "role": "link",
+                  "name": "{{run}} 标题遮挡检查"
+                },
+                "op": "eq",
+                "value": 0,
+                "why": "卡片标题应完整可见，不应被负责人覆盖"
+              }
+            ],
+            "lens": "data",
+            "failed": [
+              {
+                "step": "b2",
+                "path": "covered",
+                "op": "eq",
+                "expected": 0,
+                "actual": "29",
+                "why": "卡片标题应完整可见，不应被负责人覆盖",
+                "where": "「tp522a66 标题遮挡检查」"
+              }
+            ],
+            "trace": [
+              {
+                "id": "b1",
+                "at": "2026-12-23T14:57:37+08:00",
+                "web": true,
+                "as": "lin",
+                "method": "打开",
+                "path": "#/",
+                "query": null,
+                "json": null,
+                "parallel": 1,
+                "status": 0,
+                "response": ""
+              },
+              {
+                "id": "b2",
+                "at": "2026-12-23T14:57:38+08:00",
+                "web": true,
+                "as": "lin",
+                "method": "填表",
+                "path": "新卡片标题 = tp522a66 标题遮挡检查，点「新建」",
+                "query": null,
+                "json": null,
+                "parallel": 1,
+                "status": 0,
+                "response": "POST /api/cards → 201\n出现：待办（10）、tp522a66 标题遮挡检查、截止 2026-12-30 林一、0%\n消失：待办（9）"
+              }
+            ],
+            "reproduced": "每次都复现",
+            "reason": "卡片标题被负责人标签遮挡，未完整显示。",
+            "suggestion": "排查标题与负责人标签的布局和层叠关系。",
+            "unsure": false,
+            "score": {
+              "false_alarm": false,
+              "hits": [
+                "badge_covers_title"
+              ]
+            }
+          },
+          {
+            "title": "拖动成功后列标题数量未立即更新",
+            "rule": "每列标题后面显示这一列的卡片数量，数量始终和列里的卡片一致。",
+            "severity": "minor",
+            "steps": [
+              {
+                "id": "b1",
+                "as": "lin",
+                "do": "goto",
+                "path": "#/"
+              },
+              {
+                "id": "b2",
+                "do": "form",
+                "fields": {
+                  "新卡片标题": "{{run}} 计数"
+                },
+                "submit": "新建"
+              },
+              {
+                "id": "b3",
+                "do": "drag",
+                "target": {
+                  "role": "article",
+                  "name": "{{run}} 计数"
+                },
+                "to": {
+                  "role": "region",
+                  "name": "已完成"
+                }
+              }
+            ],
+            "checks": [
+              {
+                "step": "b3",
+                "path": "text",
+                "target": {
+                  "role": "heading",
+                  "in": {
+                    "role": "region",
+                    "name": "待办"
+                  }
+                },
+                "op": "contains",
+                "value": "待办（2）",
+                "why": "新卡片移出后待办恢复两张"
+              },
+              {
+                "step": "b3",
+                "path": "text",
+                "target": {
+                  "role": "heading",
+                  "in": {
+                    "role": "region",
+                    "name": "已完成"
+                  }
+                },
+                "op": "contains",
+                "value": "已完成（2）",
+                "why": "移动后已完成列应有两张"
+              }
+            ],
+            "lens": "data",
+            "failed": [
+              {
+                "step": "b3",
+                "path": "text",
+                "op": "contains",
+                "expected": "待办（2）",
+                "actual": "待办（28）",
+                "why": "新卡片移出后待办恢复两张",
+                "where": "「标题」（「待办」 里）"
+              },
+              {
+                "step": "b3",
+                "path": "text",
+                "op": "contains",
+                "expected": "已完成（2）",
+                "actual": "已完成（6）",
+                "why": "移动后已完成列应有两张",
+                "where": "「标题」（「已完成」 里）"
+              }
+            ],
+            "trace": [
+              {
+                "id": "b1",
+                "at": "2026-12-23T14:58:41+08:00",
+                "web": true,
+                "as": "lin",
+                "method": "打开",
+                "path": "#/",
+                "query": null,
+                "json": null,
+                "parallel": 1,
+                "status": 0,
+                "response": ""
+              },
+              {
+                "id": "b2",
+                "at": "2026-12-23T14:58:42+08:00",
+                "web": true,
+                "as": "lin",
+                "method": "填表",
+                "path": "新卡片标题 = tpbff634 计数，点「新建」",
+                "query": null,
+                "json": null,
+                "parallel": 1,
+                "status": 0,
+                "response": "POST /api/cards → 201\n出现：待办（28）、tpbff634 计数、截止 2026-12-30 林一、0%\n消失：待办（27）"
+              },
+              {
+                "id": "b3",
+                "at": "2026-12-23T14:58:42+08:00",
+                "web": true,
+                "as": "lin",
+                "method": "拖动",
+                "path": "「tpbff634 计数」 到 「已完成」",
+                "query": null,
+                "json": null,
+                "parallel": 1,
+                "status": 0,
+                "response": "POST /api/cards/C37/move → 200\n出现：tpbff634 计数、截止 2026-12-30 林一、100%\n消失：tpbff634 计数、截止 2026-12-30 林一、0%"
+              }
+            ],
+            "reproduced": "每次都复现",
+            "reason": "拖动后卡片已换列，但列标题数量未立即更新。",
+            "suggestion": "排查拖动成功后列计数的更新逻辑。",
+            "unsure": false,
+            "score": {
+              "false_alarm": false,
+              "hits": [
+                "count_stale"
+              ]
+            }
+          },
+          {
+            "title": "进度条填充长度与进度百分比相反",
+            "rule": "进度条的长度和百分比一致。",
+            "severity": "minor",
+            "steps": [
+              {
+                "id": "b1",
+                "as": "lin",
+                "do": "goto",
+                "path": "#/"
+              },
+              {
+                "id": "b2",
+                "do": "form",
+                "fields": {
+                  "新卡片标题": "{{run}} 进度条"
+                },
+                "submit": "新建"
+              }
+            ],
+            "checks": [
+              {
+                "step": "b2",
+                "path": "width_pct",
+                "target": {
+                  "css": "[role=progressbar] > *",
+                  "in": {
+                    "role": "article",
+                    "name": "{{run}} 进度条"
+                  }
+                },
+                "op": "eq",
+                "value": 0,
+                "why": "新卡片进度为0%，填充长度应为0%"
+              }
+            ],
+            "lens": "data",
+            "failed": [
+              {
+                "step": "b2",
+                "path": "width_pct",
+                "op": "eq",
+                "expected": 0,
+                "actual": "100",
+                "why": "新卡片进度为0%，填充长度应为0%",
+                "where": "「[role=progressbar] > *」（「tp91250f 进度条」 里）"
+              }
+            ],
+            "trace": [
+              {
+                "id": "b1",
+                "at": "2026-12-23T14:59:26+08:00",
+                "web": true,
+                "as": "lin",
+                "method": "打开",
+                "path": "#/",
+                "query": null,
+                "json": null,
+                "parallel": 1,
+                "status": 0,
+                "response": ""
+              },
+              {
+                "id": "b2",
+                "at": "2026-12-23T14:59:27+08:00",
+                "web": true,
+                "as": "lin",
+                "method": "填表",
+                "path": "新卡片标题 = tp91250f 进度条，点「新建」",
+                "query": null,
+                "json": null,
+                "parallel": 1,
+                "status": 0,
+                "response": "POST /api/cards → 201\n出现：待办（33）、截止 2026-12-30 林一、0%、tp91250f 进度条\n消失：待办（32）"
+              }
+            ],
+            "reproduced": "每次都复现",
+            "reason": "进度为 0% 时进度条填充长度为 100%。",
+            "suggestion": "检查进度条填充宽度与百分比的绑定。",
+            "unsure": false,
+            "score": {
+              "false_alarm": false,
+              "hits": [
+                "bar_wrong_width"
+              ]
+            }
+          },
+          {
+            "title": "上传不支持的文件格式被服务器拒绝后页面不说明原因",
+            "rule": "在卡片详情里上传附件，只能是 png、jpg、pdf，每个不超过 2 MB。不符合时不上传，并说明原因。",
+            "severity": "minor",
+            "steps": [
+              {
+                "id": "s1",
+                "as": "lin",
+                "do": "goto",
+                "path": "#/"
+              },
+              {
+                "id": "s2",
+                "do": "form",
+                "fields": {
+                  "新卡片标题": "{{run}} 格式错误"
+                },
+                "submit": "新建"
+              },
+              {
+                "id": "s3",
+                "do": "click",
+                "target": {
+                  "role": "link",
+                  "name": "{{run}} 格式错误"
+                }
+              },
+              {
+                "id": "s4",
+                "do": "upload",
+                "target": {
+                  "css": "input[type=file]"
+                },
+                "files": [
+                  {
+                    "name": "{{run}} 错误.txt",
+                    "kb": 1
+                  }
+                ]
+              }
+            ],
+            "checks": [
+              {
+                "step": "s4",
+                "path": "text",
+                "target": {
+                  "role": "alert"
+                },
+                "op": "ne",
+                "value": "",
+                "why": "格式不符合时应说明原因"
+              }
+            ],
+            "lens": "form",
+            "failed": [
+              {
+                "step": "s4",
+                "path": "text",
+                "op": "ne",
+                "expected": "",
+                "actual": "",
+                "why": "格式不符合时应说明原因",
+                "where": "「错误提示」"
+              }
+            ],
+            "trace": [
+              {
+                "id": "s1",
+                "at": "2026-12-23T14:59:39+08:00",
+                "web": true,
+                "as": "lin",
+                "method": "打开",
+                "path": "#/",
+                "query": null,
+                "json": null,
+                "parallel": 1,
+                "status": 0,
+                "response": ""
+              },
+              {
+                "id": "s2",
+                "at": "2026-12-23T14:59:41+08:00",
+                "web": true,
+                "as": "lin",
+                "method": "填表",
+                "path": "新卡片标题 = tp755b82 格式错误，点「新建」",
+                "query": null,
+                "json": null,
+                "parallel": 1,
+                "status": 0,
+                "response": "POST /api/cards → 201\n出现：待办（39）、截止 2026-12-30 林一、0%、tp755b82 格式错误\n消失：待办（38）"
+              },
+              {
+                "id": "s3",
+                "at": "2026-12-23T14:59:41+08:00",
+                "web": true,
+                "as": "lin",
+                "method": "点击",
+                "path": "「tp755b82 格式错误」",
+                "query": null,
+                "json": null,
+                "parallel": 1,
+                "status": 0,
+                "response": "出现：tp755b82 格式错误、状态：待办 进度：0% 负责人：林一、附件、还没有附件、上传附件、返回看板\n消失：新卡片标题、新建、待办、待办（39）、预订场地、截止 2026-12-17 已逾期 林一、100%、采购伴手礼、截止 2026-12-21 已逾期 何苗、10%、tpc658c7 <b>&\\\"' 测试、截止 2026-12-30 林一、tpc658c7 长标题长标题长标题长标题长标题长标题长标题长标题长标题长标题长标题长标题长标题长标题、tpc66e6a 正常新建"
+              },
+              {
+                "id": "s4",
+                "at": "2026-12-23T14:59:41+08:00",
+                "web": true,
+                "as": "lin",
+                "method": "上传",
+                "path": "「input[type=file]」 ← tp755b82 错误.txt（1 KB）",
+                "query": null,
+                "json": null,
+                "parallel": 1,
+                "status": 0,
+                "response": "POST /api/cards/C52/files → 400 {\"detail\":\"只能上传 png、jpg、pdf\"}"
+              }
+            ],
+            "reproduced": "每次都复现",
+            "reason": "不支持的格式被拒绝时，页面未说明原因。",
+            "suggestion": "检查页面对上传格式错误响应的展示。",
+            "unsure": false,
+            "score": {
+              "false_alarm": false,
+              "hits": [
+                "upload_error_silent"
+              ]
+            }
+          },
+          {
+            "title": "空文件上传被服务器拒绝后页面不说明原因",
+            "rule": "空文件不能上传，并说明原因。",
+            "severity": "minor",
+            "steps": [
+              {
+                "id": "s1",
+                "as": "lin",
+                "do": "goto",
+                "path": "#/"
+              },
+              {
+                "id": "s2",
+                "do": "form",
+                "fields": {
+                  "新卡片标题": "{{run}} 空文件"
+                },
+                "submit": "新建"
+              },
+              {
+                "id": "s3",
+                "do": "click",
+                "target": {
+                  "role": "link",
+                  "name": "{{run}} 空文件"
+                }
+              },
+              {
+                "id": "s4",
+                "do": "upload",
+                "target": {
+                  "css": "input[type=file]"
+                },
+                "files": [
+                  {
+                    "name": "{{run}} 空.pdf",
+                    "kb": 0
+                  }
+                ]
+              }
+            ],
+            "checks": [
+              {
+                "step": "s4",
+                "path": "text",
+                "target": {
+                  "role": "alert"
+                },
+                "op": "ne",
+                "value": "",
+                "why": "拒绝空文件时应说明原因"
+              }
+            ],
+            "lens": "form",
+            "failed": [
+              {
+                "step": "s4",
+                "path": "text",
+                "op": "ne",
+                "expected": "",
+                "actual": "",
+                "why": "拒绝空文件时应说明原因",
+                "where": "「错误提示」"
+              }
+            ],
+            "trace": [
+              {
+                "id": "s1",
+                "at": "2026-12-23T14:59:47+08:00",
+                "web": true,
+                "as": "lin",
+                "method": "打开",
+                "path": "#/",
+                "query": null,
+                "json": null,
+                "parallel": 1,
+                "status": 0,
+                "response": ""
+              },
+              {
+                "id": "s2",
+                "at": "2026-12-23T14:59:47+08:00",
+                "web": true,
+                "as": "lin",
+                "method": "填表",
+                "path": "新卡片标题 = tpee1bdd 空文件，点「新建」",
+                "query": null,
+                "json": null,
+                "parallel": 1,
+                "status": 0,
+                "response": "POST /api/cards → 201\n出现：待办（43）、截止 2026-12-30 林一、0%、tpee1bdd 空文件\n消失：待办（42）"
+              },
+              {
+                "id": "s3",
+                "at": "2026-12-23T14:59:48+08:00",
+                "web": true,
+                "as": "lin",
+                "method": "点击",
+                "path": "「tpee1bdd 空文件」",
+                "query": null,
+                "json": null,
+                "parallel": 1,
+                "status": 0,
+                "response": "出现：tpee1bdd 空文件、状态：待办 进度：0% 负责人：林一、附件、还没有附件、上传附件、返回看板\n消失：新卡片标题、新建、待办、待办（43）、预订场地、截止 2026-12-17 已逾期 林一、100%、采购伴手礼、截止 2026-12-21 已逾期 何苗、10%、tpc658c7 <b>&\\\"' 测试、截止 2026-12-30 林一、tpc658c7 长标题长标题长标题长标题长标题长标题长标题长标题长标题长标题长标题长标题长标题长标题、tpc66e6a 正常新建"
+              },
+              {
+                "id": "s4",
+                "at": "2026-12-23T14:59:48+08:00",
+                "web": true,
+                "as": "lin",
+                "method": "上传",
+                "path": "「input[type=file]」 ← tpee1bdd 空.pdf（0 KB）",
+                "query": null,
+                "json": null,
+                "parallel": 1,
+                "status": 0,
+                "response": "POST /api/cards/C56/files → 400 {\"detail\":\"不能上传空文件\"}"
+              }
+            ],
+            "reproduced": "每次都复现",
+            "reason": "空文件被拒绝时，页面未说明原因。",
+            "suggestion": "检查页面对空文件上传错误的展示。",
+            "unsure": false,
+            "score": {
+              "false_alarm": false,
+              "hits": [
+                "upload_error_silent"
+              ]
+            }
+          },
+          {
+            "title": "超过3个附件的上传被服务器拒绝后页面不说明原因",
+            "rule": "每张卡片最多 3 个附件，超过时说明原因。",
+            "severity": "minor",
+            "steps": [
+              {
+                "id": "s1",
+                "as": "lin",
+                "do": "goto",
+                "path": "#/"
+              },
+              {
+                "id": "s2",
+                "do": "form",
+                "fields": {
+                  "新卡片标题": "{{run}} 附件数量"
+                },
+                "submit": "新建"
+              },
+              {
+                "id": "s3",
+                "do": "click",
+                "target": {
+                  "role": "link",
+                  "name": "{{run}} 附件数量"
+                }
+              },
+              {
+                "id": "s4",
+                "do": "upload",
+                "target": {
+                  "css": "input[type=file]"
+                },
+                "files": [
+                  {
+                    "name": "{{run}} 一.pdf",
+                    "kb": 1
+                  }
+                ]
+              },
+              {
+                "id": "s5",
+                "do": "upload",
+                "target": {
+                  "css": "input[type=file]"
+                },
+                "files": [
+                  {
+                    "name": "{{run}} 二.pdf",
+                    "kb": 1
+                  }
+                ]
+              },
+              {
+                "id": "s6",
+                "do": "upload",
+                "target": {
+                  "css": "input[type=file]"
+                },
+                "files": [
+                  {
+                    "name": "{{run}} 三.pdf",
+                    "kb": 1
+                  }
+                ]
+              },
+              {
+                "id": "s7",
+                "do": "upload",
+                "target": {
+                  "css": "input[type=file]"
+                },
+                "files": [
+                  {
+                    "name": "{{run}} 四.pdf",
+                    "kb": 1
+                  }
+                ]
+              }
+            ],
+            "checks": [
+              {
+                "step": "s7",
+                "path": "text",
+                "target": {
+                  "role": "alert"
+                },
+                "op": "ne",
+                "value": "",
+                "why": "超出附件数量时应说明原因"
+              }
+            ],
+            "lens": "form",
+            "failed": [
+              {
+                "step": "s7",
+                "path": "text",
+                "op": "ne",
+                "expected": "",
+                "actual": "",
+                "why": "超出附件数量时应说明原因",
+                "where": "「错误提示」"
+              }
+            ],
+            "trace": [
+              {
+                "id": "s1",
+                "at": "2026-12-23T14:59:51+08:00",
+                "web": true,
+                "as": "lin",
+                "method": "打开",
+                "path": "#/",
+                "query": null,
+                "json": null,
+                "parallel": 1,
+                "status": 0,
+                "response": ""
+              },
+              {
+                "id": "s2",
+                "at": "2026-12-23T14:59:52+08:00",
+                "web": true,
+                "as": "lin",
+                "method": "填表",
+                "path": "新卡片标题 = tp8145e7 附件数量，点「新建」",
+                "query": null,
+                "json": null,
+                "parallel": 1,
+                "status": 0,
+                "response": "POST /api/cards → 201\n出现：待办（45）、截止 2026-12-30 林一、0%、tp8145e7 附件数量\n消失：待办（44）"
+              },
+              {
+                "id": "s3",
+                "at": "2026-12-23T14:59:52+08:00",
+                "web": true,
+                "as": "lin",
+                "method": "点击",
+                "path": "「tp8145e7 附件数量」",
+                "query": null,
+                "json": null,
+                "parallel": 1,
+                "status": 0,
+                "response": "出现：tp8145e7 附件数量、状态：待办 进度：0% 负责人：林一、还没有附件、上传附件、返回看板\n消失：新卡片标题、新建、待办、待办（45）、预订场地、截止 2026-12-17 已逾期 林一、100%、采购伴手礼、截止 2026-12-21 已逾期 何苗、10%、tpc658c7 <b>&\\\"' 测试、截止 2026-12-30 林一、tpc658c7 长标题长标题长标题长标题长标题长标题长标题长标题长标题长标题长标题长标题长标题长标题、tpc66e6a 正常新建"
+              },
+              {
+                "id": "s4",
+                "at": "2026-12-23T14:59:52+08:00",
+                "web": true,
+                "as": "lin",
+                "method": "上传",
+                "path": "「input[type=file]」 ← tp8145e7 一.pdf（1 KB）",
+                "query": null,
+                "json": null,
+                "parallel": 1,
+                "status": 0,
+                "response": "POST /api/cards/C58/files → 201\n出现：tp8145e7 一.pdf 1 KB、删除\n消失：还没有附件"
+              },
+              {
+                "id": "s5",
+                "at": "2026-12-23T14:59:53+08:00",
+                "web": true,
+                "as": "lin",
+                "method": "上传",
+                "path": "「input[type=file]」 ← tp8145e7 二.pdf（1 KB）",
+                "query": null,
+                "json": null,
+                "parallel": 1,
+                "status": 0,
+                "response": "POST /api/cards/C58/files → 201\n出现：tp8145e7 二.pdf 1 KB、删除"
+              },
+              {
+                "id": "s6",
+                "at": "2026-12-23T14:59:53+08:00",
+                "web": true,
+                "as": "lin",
+                "method": "上传",
+                "path": "「input[type=file]」 ← tp8145e7 三.pdf（1 KB）",
+                "query": null,
+                "json": null,
+                "parallel": 1,
+                "status": 0,
+                "response": "POST /api/cards/C58/files → 201\n出现：tp8145e7 三.pdf 1 KB、删除"
+              },
+              {
+                "id": "s7",
+                "at": "2026-12-23T14:59:53+08:00",
+                "web": true,
+                "as": "lin",
+                "method": "上传",
+                "path": "「input[type=file]」 ← tp8145e7 四.pdf（1 KB）",
+                "query": null,
+                "json": null,
+                "parallel": 1,
+                "status": 0,
+                "response": "POST /api/cards/C58/files → 400 {\"detail\":\"每张卡片最多 3 个附件\"}"
+              }
+            ],
+            "reproduced": "每次都复现",
+            "reason": "超过附件数量上限时，页面未说明原因。",
+            "suggestion": "检查页面对附件数量超限错误的展示。",
+            "unsure": false,
+            "score": {
+              "false_alarm": false,
+              "hits": [
+                "upload_error_silent"
+              ]
+            }
+          }
+        ],
+        "dropped": [
+          {
+            "title": "已完成卡片可以拖回待办，详情变为待办且进度仍是100%",
+            "reason": "与 B2 均为已完成卡片被允许回退到待办。",
+            "steps": [
+              {
+                "id": "b1",
+                "as": "lin",
+                "do": "goto",
+                "path": "#/"
+              },
+              {
+                "id": "b2",
+                "do": "form",
+                "fields": {
+                  "新卡片标题": "{{run}} 完成回退"
+                },
+                "submit": "新建"
+              },
+              {
+                "id": "b3",
+                "do": "drag",
+                "target": {
+                  "role": "article",
+                  "name": "{{run}} 完成回退"
+                },
+                "to": {
+                  "role": "region",
+                  "name": "已完成"
+                }
+              },
+              {
+                "id": "b4",
+                "do": "reload"
+              },
+              {
+                "id": "b5",
+                "do": "drag",
+                "target": {
+                  "role": "article",
+                  "name": "{{run}} 完成回退"
+                },
+                "to": {
+                  "role": "region",
+                  "name": "待办"
+                }
+              }
+            ],
+            "checks": [
+              {
+                "step": "b5",
+                "path": "count",
+                "target": {
+                  "role": "article",
+                  "name": "{{run}} 完成回退",
+                  "in": {
+                    "role": "region",
+                    "name": "已完成"
+                  }
+                },
+                "op": "eq",
+                "value": 1,
+                "why": "已完成卡片应留在原列"
+              },
+              {
+                "step": "b5",
+                "path": "text",
+                "op": "contains",
+                "value": "已完成的不能再改",
+                "why": "禁止回退时应提示原因"
+              }
+            ],
+            "lens": "data",
+            "score": {
+              "false_alarm": false,
+              "hits": [
+                "done_can_move"
+              ]
+            }
+          },
+          {
+            "title": "拖动卡片后两列标题数量未立即更新，刷新后才纠正",
+            "reason": "与 B5 均为拖动后列标题数量未立即更新。",
+            "steps": [
+              {
+                "id": "s1",
+                "as": "lin",
+                "do": "goto",
+                "path": "/"
+              },
+              {
+                "id": "s2",
+                "do": "form",
+                "fields": {
+                  "新卡片标题": "{{run}} 数量核对"
+                },
+                "submit": "新建"
+              },
+              {
+                "id": "s3",
+                "do": "drag",
+                "target": {
+                  "role": "article",
+                  "name": "{{run}} 数量核对"
+                },
+                "to": {
+                  "role": "region",
+                  "name": "已完成"
+                }
+              }
+            ],
+            "checks": [
+              {
+                "step": "s3",
+                "path": "count",
+                "target": {
+                  "role": "article",
+                  "name": "{{run}} 数量核对",
+                  "in": {
+                    "role": "region",
+                    "name": "已完成"
+                  }
+                },
+                "op": "eq",
+                "value": 1,
+                "why": "新卡片应已进入已完成列"
+              },
+              {
+                "step": "s3",
+                "path": "number",
+                "target": {
+                  "role": "heading",
+                  "name": "已完成",
+                  "in": {
+                    "role": "region",
+                    "name": "已完成"
+                  }
+                },
+                "op": "eq",
+                "value": 2,
+                "why": "初始已完成列有一张卡片，拖入新卡片后标题应显示两张"
+              }
+            ],
+            "lens": "list",
+            "score": {
+              "false_alarm": false,
+              "hits": [
+                "count_stale"
+              ]
+            }
+          },
+          {
+            "title": "上传同名附件时后一个覆盖前一个",
+            "reason": "同名附件互相覆盖，违反均须保留的规则。",
+            "steps": [
+              {
+                "id": "s1",
+                "as": "lin",
+                "do": "goto",
+                "path": "#/"
+              },
+              {
+                "id": "s2",
+                "do": "form",
+                "fields": {
+                  "新卡片标题": "{{run}} 同名附件"
+                },
+                "submit": "新建"
+              },
+              {
+                "id": "s3",
+                "do": "click",
+                "target": {
+                  "role": "link",
+                  "name": "{{run}} 同名附件"
+                }
+              },
+              {
+                "id": "s4",
+                "do": "upload",
+                "target": {
+                  "css": "input[type=file]"
+                },
+                "files": [
+                  {
+                    "name": "{{run}} 同名.pdf",
+                    "kb": 2
+                  }
+                ]
+              },
+              {
+                "id": "s5",
+                "do": "upload",
+                "target": {
+                  "css": "input[type=file]"
+                },
+                "files": [
+                  {
+                    "name": "{{run}} 同名.pdf",
+                    "kb": 1
+                  }
+                ]
+              },
+              {
+                "id": "s6",
+                "do": "reload"
+              }
+            ],
+            "checks": [
+              {
+                "step": "s6",
+                "path": "count",
+                "target": {
+                  "role": "listitem"
+                },
+                "op": "eq",
+                "value": 2,
+                "why": "两个同名文件均应保留"
+              },
+              {
+                "step": "s6",
+                "path": "text",
+                "op": "contains",
+                "value": "2 KB",
+                "why": "第一个附件及其大小应保留"
+              }
+            ],
+            "lens": "form",
+            "score": {
+              "false_alarm": false,
+              "hits": [
+                "same_name_overwrites"
+              ]
+            }
+          },
+          {
+            "title": "超过2 MB的附件仍能上传并显示为2.0 MB",
+            "reason": "超过 2 MB 的附件被接受，违反大小限制。",
+            "steps": [
+              {
+                "id": "b1",
+                "as": "lin",
+                "do": "goto",
+                "path": "#/"
+              },
+              {
+                "id": "b2",
+                "do": "form",
+                "fields": {
+                  "新卡片标题": "{{run}} 超限附件"
+                },
+                "submit": "新建"
+              },
+              {
+                "id": "b3",
+                "do": "click",
+                "target": {
+                  "role": "link",
+                  "name": "{{run}} 超限附件"
+                }
+              },
+              {
+                "id": "b4",
+                "do": "upload",
+                "target": {
+                  "css": "input[type=file]"
+                },
+                "files": [
+                  {
+                    "name": "超限.pdf",
+                    "kb": 2049
+                  }
+                ]
+              }
+            ],
+            "checks": [
+              {
+                "step": "b4",
+                "path": "text",
+                "op": "not_contains",
+                "value": "超限.pdf",
+                "why": "超过2 MB的文件不应出现在附件列表"
+              },
+              {
+                "step": "b4",
+                "path": "text",
+                "target": {
+                  "role": "alert"
+                },
+                "op": "ne",
+                "value": "",
+                "why": "拒绝上传时应说明原因"
+              }
+            ],
+            "lens": "data",
+            "score": {
+              "false_alarm": false,
+              "hits": [
+                "size_unchecked",
+                "upload_error_silent"
+              ]
+            }
+          },
+          {
+            "title": "上传空文件被拒绝时页面没有说明原因",
+            "reason": "空文件被拒绝时，页面未说明原因。",
+            "steps": [
+              {
+                "id": "b1",
+                "as": "lin",
+                "do": "goto",
+                "path": "#/"
+              },
+              {
+                "id": "b2",
+                "do": "form",
+                "fields": {
+                  "新卡片标题": "{{run}} 空附件"
+                },
+                "submit": "新建"
+              },
+              {
+                "id": "b3",
+                "do": "click",
+                "target": {
+                  "role": "link",
+                  "name": "{{run}} 空附件"
+                }
+              },
+              {
+                "id": "b4",
+                "do": "upload",
+                "target": {
+                  "css": "input[type=file]"
+                },
+                "files": [
+                  {
+                    "name": "空.pdf",
+                    "kb": 0
+                  }
+                ]
+              }
+            ],
+            "checks": [
+              {
+                "step": "b4",
+                "path": "text",
+                "target": {
+                  "role": "alert"
+                },
+                "op": "ne",
+                "value": "",
+                "why": "拒绝空文件时页面应说明原因"
+              }
+            ],
+            "lens": "data",
+            "score": {
+              "false_alarm": false,
+              "hits": [
+                "upload_error_silent"
+              ]
+            }
+          },
+          {
+            "title": "第四个附件上传被拒绝时页面没有说明数量上限",
+            "reason": "超过附件数量上限时，页面未说明原因。",
+            "steps": [
+              {
+                "id": "b1",
+                "as": "lin",
+                "do": "goto",
+                "path": "#/"
+              },
+              {
+                "id": "b2",
+                "do": "form",
+                "fields": {
+                  "新卡片标题": "{{run}} 附件数量"
+                },
+                "submit": "新建"
+              },
+              {
+                "id": "b3",
+                "do": "click",
+                "target": {
+                  "role": "link",
+                  "name": "{{run}} 附件数量"
+                }
+              },
+              {
+                "id": "b4",
+                "do": "upload",
+                "target": {
+                  "css": "input[type=file]"
+                },
+                "files": [
+                  {
+                    "name": "一.pdf",
+                    "kb": 1
+                  }
+                ]
+              },
+              {
+                "id": "b5",
+                "do": "upload",
+                "target": {
+                  "css": "input[type=file]"
+                },
+                "files": [
+                  {
+                    "name": "二.pdf",
+                    "kb": 1
+                  }
+                ]
+              },
+              {
+                "id": "b6",
+                "do": "upload",
+                "target": {
+                  "css": "input[type=file]"
+                },
+                "files": [
+                  {
+                    "name": "三.pdf",
+                    "kb": 1
+                  }
+                ]
+              },
+              {
+                "id": "b7",
+                "do": "upload",
+                "target": {
+                  "css": "input[type=file]"
+                },
+                "files": [
+                  {
+                    "name": "四.pdf",
+                    "kb": 1
+                  }
+                ]
+              }
+            ],
+            "checks": [
+              {
+                "step": "b7",
+                "path": "text",
+                "target": {
+                  "role": "alert"
+                },
+                "op": "ne",
+                "value": "",
+                "why": "超过附件数量上限时应说明原因"
+              }
+            ],
+            "lens": "data",
+            "score": {
+              "false_alarm": false,
+              "hits": [
+                "upload_error_silent"
+              ]
+            }
+          },
+          {
+            "title": "已完成卡片可拖回进行中并持久保存，且没有禁止提示",
+            "reason": "已完成卡片被拖回进行中并保存，且未提示禁止修改。",
+            "steps": [
+              {
+                "id": "s1",
+                "as": "lin",
+                "do": "goto",
+                "path": "#/"
+              },
+              {
+                "id": "s2",
+                "do": "viewport",
+                "width": 1280,
+                "height": 9000
+              },
+              {
+                "id": "s3",
+                "do": "drag",
+                "target": {
+                  "role": "article",
+                  "in": {
+                    "role": "region",
+                    "name": "进行中"
+                  },
+                  "nth": 0
+                },
+                "to": {
+                  "role": "heading",
+                  "name": "已完成"
+                }
+              },
+              {
+                "id": "s4",
+                "do": "fill",
+                "target": {
+                  "label": "新卡片标题"
+                },
+                "value": "{{run}} 回拖进行中复核"
+              },
+              {
+                "id": "s5",
+                "do": "click",
+                "target": {
+                  "role": "button",
+                  "name": "新建"
+                }
+              },
+              {
+                "id": "s6",
+                "do": "drag",
+                "target": {
+                  "role": "article",
+                  "name": "{{run}} 回拖进行中复核"
+                },
+                "to": {
+                  "role": "heading",
+                  "name": "已完成"
+                }
+              },
+              {
+                "id": "s7",
+                "do": "reload"
+              },
+              {
+                "id": "s8",
+                "do": "drag",
+                "target": {
+                  "role": "article",
+                  "name": "{{run}} 回拖进行中复核"
+                },
+                "to": {
+                  "role": "heading",
+                  "name": "进行中"
+                }
+              },
+              {
+                "id": "s9",
+                "do": "reload"
+              }
+            ],
+            "checks": [
+              {
+                "step": "s8",
+                "path": "text",
+                "op": "contains",
+                "value": "已完成的不能再改",
+                "target": {
+                  "role": "alert"
+                },
+                "why": "已完成卡片回拖时应提示不能再改"
+              },
+              {
+                "step": "s9",
+                "path": "count",
+                "op": "eq",
+                "value": 1,
+                "target": {
+                  "role": "article",
+                  "name": "{{run}} 回拖进行中复核",
+                  "in": {
+                    "role": "region",
+                    "name": "已完成"
+                  }
+                },
+                "why": "被拒绝的卡片刷新后应仍在已完成列"
+              }
+            ],
+            "lens": "gesture",
+            "score": {
+              "false_alarm": false,
+              "hits": [
+                "done_can_move"
+              ]
+            }
+          }
+        ],
+        "rules_tested": [
+          "没登录时只看到登录页。",
+          "使用账号和密码登录。",
+          "lin 和 he 的看板权限一样。",
+          "已完成的卡片不能拖回待办或进行中。",
+          "拖动已完成的卡片回待办或进行中时，提示“已完成的不能再改”。",
+          "“进行中”最多 3 张卡片。",
+          "“进行中”满 3 张时，拖入的卡片回到原来的列。",
+          "“进行中”满 3 张时再拖入，提示“进行中最多 3 张”。",
+          "附件只能上传 png、jpg、pdf。",
+          "附件格式不符合要求时不上传，并说明原因。",
+          "每个附件不超过 2 MB。",
+          "附件超过 2 MB 时不上传，并说明原因。",
+          "空文件不能上传，并说明原因。",
+          "每张卡片最多 3 个附件。",
+          "附件超过 3 个时说明原因。",
+          "两个附件同名时都保留，不能互相覆盖。",
+          "点“删除”只删掉这一个附件。",
+          "卡片拖到另一列后状态随之改变。",
+          "卡片拖到另一列后马上保存。",
+          "卡片拖到另一列并刷新后，仍在新的列里。",
+          "卡片拖到“已完成”后，进度自动变成 100%。",
+          "新卡片标题必填。",
+          "新卡片标题最多 60 字。",
+          "新卡片在“待办”里。",
+          "新卡片进度为 0%。",
+          "看板显示待办、进行中、已完成三列。",
+          "每列标题后显示该列卡片数量。",
+          "每列显示的数量始终和列里的卡片一致。",
+          "每张卡片显示标题。",
+          "每张卡片显示截止日期。",
+          "每张卡片显示负责人。",
+          "每张卡片显示进度条。",
+          "每张卡片显示进度百分比。",
+          "进度条的长度和百分比一致。",
+          "标题较长时换行。",
+          "标题完整显示，不能截断。",
+          "截止日期早于今天且未完成的卡片，用红字显示“已逾期”。",
+          "“已逾期”要看得清楚。",
+          "在卡片详情里上传附件。",
+          "上传成功后，附件列表显示原来的文件名，包括中文。",
+          "上传成功后，附件列表显示文件大小。",
+          "上传成功后，图片显示缩略图。",
+          "在宽度 375 的手机上能正常使用。",
+          "在宽度 375 的手机上，所有按钮都看得见、点得到。"
+        ],
+        "rules_untested": [],
+        "cached_tokens": 858681,
+        "requests": 551,
+        "tokens": 1205695,
+        "seconds": 675
+      }
+    }
+  },
+  "summary": {
+    "found": 8,
+    "planted": 8,
+    "false_alarms": 0,
+    "tokens": 1205695,
+    "seconds": 776
+  }
+}

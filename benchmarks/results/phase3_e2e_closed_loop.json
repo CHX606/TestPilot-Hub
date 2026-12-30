@@ -1,0 +1,95 @@
+{
+  "benchmark": "phase3_e2e_closed_loop_live_llm",
+  "measured_at": "2026-12-02T11:33:38.216614+00:00",
+  "llm_model": "deepseek-flash",
+  "knowledge_corpus": {
+    "prd_chunks": 18,
+    "openapi_chunks": 16,
+    "defect_chunks": 16,
+    "total_chunks": 50
+  },
+  "loop1_real_bug_interception": {
+    "idor_suite": {
+      "suite_id": "suite_9fc4c11a6c",
+      "smoke_passed": true,
+      "valid_cases_count": 8,
+      "generation_ms": 47856.62,
+      "generation_tokens": 11748,
+      "healthy_ci_passed": true,
+      "healthy_ci_duration_ms": 800.35,
+      "healthy_ci_tokens": 0,
+      "fault_injected_ci_passed": false,
+      "triage_classification": "REAL_BUG",
+      "defect_id": "BUG-AUTO-C81B50",
+      "script_untouched": true,
+      "post_fix_ci_passed": true
+    },
+    "sheet_import_suite": {
+      "suite_id": "suite_7b92ce5818",
+      "smoke_passed": true,
+      "valid_cases_count": 8,
+      "generation_ms": 45790.03,
+      "generation_tokens": 16185,
+      "healthy_ci_passed": true,
+      "healthy_ci_duration_ms": 744.11,
+      "fault_injected_ci_passed": false,
+      "triage_classification": "REAL_BUG",
+      "defect_id": "BUG-AUTO-56A8C5",
+      "script_untouched": true,
+      "post_fix_ci_passed": true
+    }
+  },
+  "loop2_ui_refactor_self_healing": {
+    "ui_suite_id": "suite_85b5012d74",
+    "generation_ms": 36611.13,
+    "generation_tokens": 8495,
+    "v1_baseline_ci_passed": true,
+    "v1_baseline_ci_duration_ms": 1729.09,
+    "v2_refactor_pre_heal_passed": false,
+    "triage_classification": "SCRIPT_STALE",
+    "proposal_id": "heal_b3b886e1bd",
+    "sandbox_verified": true,
+    "sandbox_verify_ms": 2121.1,
+    "healing_ms": 20821.85,
+    "healing_tokens": 6185,
+    "v2_post_heal_ci_passed": true,
+    "v2_post_heal_ci_duration_ms": 1763.29,
+    "v2_post_heal_ci_tokens": 0
+  },
+  "pending_review_demo_suite_id": "suite_2ea6612f86",
+  "aggregated_efficiency_metrics": {
+    "adoption_metrics": {
+      "overall_adoption_rate": 1.0,
+      "suites_approved": 3,
+      "suites_reviewed": 3,
+      "healings_approved": 1,
+      "healings_reviewed": 1
+    },
+    "false_positive_metrics": {
+      "false_positive_rate": 0.1111,
+      "false_positive_runs": 1,
+      "real_bug_catches": 2,
+      "total_ci_runs": 9,
+      "defect_reports_count": 2
+    },
+    "latency_comparison": {
+      "ci_deterministic_mean_ms": 1477.9,
+      "ai_exploration_or_healing_mean_ms": 38816.99,
+      "speedup_factor": 26.26
+    },
+    "token_cost_metrics": {
+      "ci_regression_tokens": 0,
+      "ai_generation_tokens": 49210,
+      "ai_healing_and_triage_tokens": 11304,
+      "total_tokens": 60514,
+      "avg_tokens_per_ai_task": 8644.9,
+      "zero_token_ci_runs": 9
+    },
+    "totals": {
+      "suites": 4,
+      "ci_runs": 9,
+      "defects": 2,
+      "healing_proposals": 1
+    }
+  }
+}

@@ -15,11 +15,11 @@ from typing import Any
 from langchain_core.documents import Document
 
 ENDPOINT_MENTION_RE = re.compile(
-    r"\b(?P<method>GET|POST|PUT|PATCH|DELETE)\s+(?P<path>/api/[A-Za-z0-9_./{}-]+)",
+    r"\b(?P<method>GET|POST|PUT|PATCH|DELETE)\s+(?P<path>/[A-Za-z0-9_][A-Za-z0-9_./{}-]*)",
     flags=re.IGNORECASE,
 )
 SCRIPT_HTTPX_CALL_RE = re.compile(
-    r"\.(?P<method>get|post|put|patch|delete)\(\s*[f\"']+(?:[^\"']*?)(?P<path>/api/[A-Za-z0-9_./{}$-]+)",
+    r"\.(?P<method>get|post|put|patch|delete)\(\s*[f\"']+(?:[^\"']*?)(?P<path>/(?:[A-Za-z0-9_$]|\{[^{}\n]*\})(?:[A-Za-z0-9_./$-]|\{[^{}\n]*\})*)",
     flags=re.IGNORECASE,
 )
 
@@ -114,7 +114,7 @@ def validate_generation_grounding(
                 key = (m.group("method").upper(), norm_p)
                 if not norm_p.startswith("/api/v1/test-support/") and key not in allowed_endpoints:
                     endpoint_violation = f"{m.group('method').upper()} {m.group('path')}"
-            elif case_endpoint.startswith("/api/"):
+            elif case_endpoint.startswith("/"):
                 norm_p = normalize_endpoint_pattern(case_endpoint)
                 if not norm_p.startswith("/api/v1/test-support/") and norm_p not in allowed_paths_only:
                     endpoint_violation = case_endpoint
@@ -135,7 +135,10 @@ def validate_generation_grounding(
     if script_code and allowed_endpoints:
         for match in SCRIPT_HTTPX_CALL_RE.finditer(script_code):
             method = match.group("method").upper()
-            raw_path = re.sub(r"\{[^}]+\}", "{param}", match.group("path"))
+            # f-string 里的表达式（如 {uuid.uuid4()}、{doc["id"]}）会被路径正则截断成没闭合的 {uuid.uuid4：
+            # 不管闭没闭合，花括号开始到这一段结束都按路径参数处理，避免把合法接口误判成“编造的接口”
+            raw_path = re.sub(r"\{[^{}]*\}", "{param}", match.group("path"))
+            raw_path = re.sub(r"\{[^/]*", "{param}", raw_path)
             norm_path = normalize_endpoint_pattern(raw_path)
             # 允许测试辅助前缀清理接口
             if norm_path.startswith("/api/v1/test-support/"):

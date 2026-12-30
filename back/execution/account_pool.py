@@ -22,16 +22,77 @@ from typing import Any, AsyncIterator
 import redis.asyncio as aioredis
 
 from back.core.paths import load_project_env
-from back.execution.lease_scripts import ACQUIRE_LUA, RELEASE_LUA, RENEW_LUA
+from target_demo_app.app import SEED_ACCOUNTS
 
 load_project_env()
 
 # Lua 1: 原子遍历角色候选池并借出第一个未被锁定的账号
+ACQUIRE_LUA = """
+local role_set_key = KEYS[1]
+local lease_prefix = ARGV[1]
+local meta_prefix = ARGV[2]
+local lease_token = ARGV[3]
+local holder_id = ARGV[4]
+local ttl_ms = tonumber(ARGV[5])
+local acquired_at = ARGV[6]
+
+local candidates = redis.call('SMEMBERS', role_set_key)
+table.sort(candidates)
+for _, username in ipairs(candidates) do
+    local lock_key = lease_prefix .. username
+    if redis.call('EXISTS', lock_key) == 0 then
+        local payload = cjson.encode({
+            lease_token = lease_token,
+            holder_id = holder_id,
+            username = username,
+            acquired_at = acquired_at,
+            ttl_ms = ttl_ms
+        })
+        redis.call('SET', lock_key, payload, 'PX', ttl_ms, 'NX')
+        local account_json = redis.call('GET', meta_prefix .. username)
+        return {username, account_json or '{}'}
+    end
+end
+return nil
+"""
 
 # Lua 2: 校验 lease_token 归属后原子续期
+RENEW_LUA = """
+local lock_key = KEYS[1]
+local expected_token = ARGV[1]
+local ttl_ms = tonumber(ARGV[2])
+
+local raw = redis.call('GET', lock_key)
+if not raw then
+    return 0
+end
+local data = cjson.decode(raw)
+if data['lease_token'] ~= expected_token then
+    return 0
+end
+return redis.call('PEXPIRE', lock_key, ttl_ms)
+"""
 
 # Lua 3: 校验 lease_token 归属后安全释放锁（绝不误删其他协程已重新抢占的锁）
+RELEASE_LUA = """
+local lock_key = KEYS[1]
+local expected_token = ARGV[1]
 
+local raw = redis.call('GET', lock_key)
+if not raw then
+    return 0
+end
+local data = cjson.decode(raw)
+if data['lease_token'] ~= expected_token then
+    return 0
+end
+return redis.call('DEL', lock_key)
+"""
+
+
+
+class AccountPoolBusyError(TimeoutError):
+    """某个角色的测试账号都被借走了，等了一阵也没空出来（接口返回 503，让人稍后再试）。"""
 
 @dataclass(frozen=True)
 class AccountLease:
@@ -86,7 +147,7 @@ class AccountPoolService:
     async def seed_accounts(
         self, accounts: list[dict[str, str]] | None = None, *, clear_leases: bool = False
     ) -> int:
-        pool_items = accounts or []
+        pool_items = accounts or SEED_ACCOUNTS
         pipe = self.client.pipeline()
         for acc in pool_items:
             uname = acc["username"]
@@ -155,7 +216,7 @@ class AccountPoolService:
             if lease is not None:
                 return lease
             if time.monotonic() >= deadline:
-                raise TimeoutError(f"等待角色 [{role}] 空闲测试账号超时（>{wait_timeout_s}s）")
+                raise AccountPoolBusyError(f"等待角色 [{role}] 空闲测试账号超时（>{wait_timeout_s}s）")
             attempt += 1
             sleep_s = min(0.12, 0.015 * (1.3 ** min(attempt, 6)))
             await asyncio.sleep(sleep_s)

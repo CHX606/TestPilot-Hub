@@ -21,6 +21,7 @@ class LlmCallMetrics:
     prompt_tokens: int
     completion_tokens: int
     total_tokens: int
+    cached_tokens: int = 0  # prompt_tokens 里命中缓存的部分
 
 
 def get_llm_config() -> dict[str, Any]:
@@ -46,24 +47,98 @@ def is_llm_configured() -> bool:
     return bool(cfg["api_key"] and cfg["base_url"] and cfg["model"])
 
 
-def build_chat_model(*, task_id: str | None = None, temperature: float = 0.0) -> ChatOpenAI:
-    """按当前环境变量与任务上下文构建 ChatOpenAI，自动注入 AegisGate 追踪头。"""
+# 新一代推理模型只接受默认 temperature：第一次被拒后记住这个模型，之后直接不传。
+_NO_TEMPERATURE: set[str] = set()
+
+
+def rejects_temperature(exc: Exception) -> bool:
+    text = str(exc).casefold()
+    return "temperature" in text and ("unsupported" in text or "not support" in text)
+
+
+class _AdaptiveChatOpenAI(ChatOpenAI):
+    """模型拒绝 temperature 时自动去掉这个参数重发一次，换模型不用改代码。"""
+
+    def _drop_temperature(self, exc: Exception) -> bool:
+        if self.temperature is None or not rejects_temperature(exc):
+            return False
+        _NO_TEMPERATURE.add(self.model_name)
+        self.temperature = None
+        return True
+
+    def _generate(self, *args: Any, **kwargs: Any) -> Any:
+        try:
+            return super()._generate(*args, **kwargs)
+        except Exception as exc:
+            if not self._drop_temperature(exc):
+                raise
+            return super()._generate(*args, **kwargs)
+
+    async def _agenerate(self, *args: Any, **kwargs: Any) -> Any:
+        try:
+            return await super()._agenerate(*args, **kwargs)
+        except Exception as exc:
+            if not self._drop_temperature(exc):
+                raise
+            return await super()._agenerate(*args, **kwargs)
+
+    # 流式调用不经过 _generate，而是直接走 _stream / _astream：同样要兜住 temperature 被拒。
+    # 模型拒绝参数时还没有输出任何内容，此时去掉参数重来是安全的。
+    def _stream(self, *args: Any, **kwargs: Any) -> Any:
+        started = False
+        try:
+            for chunk in super()._stream(*args, **kwargs):
+                started = True
+                yield chunk
+        except Exception as exc:
+            if started or not self._drop_temperature(exc):
+                raise
+            yield from super()._stream(*args, **kwargs)
+
+    async def _astream(self, *args: Any, **kwargs: Any) -> Any:
+        started = False
+        try:
+            async for chunk in super()._astream(*args, **kwargs):
+                started = True
+                yield chunk
+        except Exception as exc:
+            if started or not self._drop_temperature(exc):
+                raise
+            async for chunk in super()._astream(*args, **kwargs):
+                yield chunk
+
+
+def build_chat_model(
+    *,
+    task_id: str | None = None,
+    temperature: float = 0.0,
+    timeout: float | None = None,
+    streaming: bool = False,
+    model: str | None = None,
+) -> ChatOpenAI:
+    """按当前环境变量与任务上下文构建 ChatOpenAI，自动注入 AegisGate 追踪头。
+
+    model 不传就用 MODEL；某些环节（比如列规则清单）可以换成更便宜的模型。"""
     cfg = get_llm_config()
     if not cfg["api_key"] or not cfg["base_url"] or not cfg["model"]:
         raise ValueError("未完整配置 API_KEY / BASE_URL / MODEL")
+    model_name = model or cfg["model"]
 
     headers: dict[str, str] = {"X-Project-Id": cfg["project_id"]}
     if task_id:
         headers["X-Task-Id"] = task_id
 
-    return ChatOpenAI(
-        model=cfg["model"],
+    return _AdaptiveChatOpenAI(
+        model=model_name,
         api_key=cfg["api_key"],
         base_url=cfg["base_url"],
-        temperature=temperature,
-        timeout=cfg["timeout"],
+        temperature=None if model_name in _NO_TEMPERATURE else temperature,
+        timeout=max(cfg["timeout"], timeout or 0),
         max_retries=cfg["max_retries"],
         default_headers=headers,
+        # 长输出用流式：网关前的 Cloudflare 在 100 秒没收到任何字节时会直接断开（524），流式边写边发就不会
+        streaming=streaming,
+        stream_usage=streaming,
     )
 
 
@@ -86,6 +161,7 @@ def extract_usage_metrics(message: Any) -> LlmCallMetrics:
         prompt_tokens=prompt_tokens,
         completion_tokens=completion_tokens,
         total_tokens=total_tokens,
+        cached_tokens=int((usage.get("input_token_details") or {}).get("cache_read") or 0),
     )
 
 

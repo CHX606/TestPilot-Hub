@@ -1,0 +1,16 @@
+**/.git
+**/node_modules
+**/dist
+**/__pycache__
+**/*.tsbuildinfo
+**/.env
+.venv
+.pytest_cache
+artifacts
+benchmarks
+data
+loadtest
+tests
+tmp
+deploy/backups
+deploy/models

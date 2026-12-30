@@ -1,0 +1,135 @@
+/* 登录、受邀注册：左边用一个例子说清这是做什么的，右边是表单 */
+
+.login-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  min-height: 100%;
+  padding: 12px;
+  background: var(--bg);
+}
+.login-side {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 40px;
+  padding: 48px;
+  overflow: hidden;
+  border-radius: 20px;
+  background: radial-gradient(120% 90% at 0% 0%, #5b7cff 0%, transparent 60%), radial-gradient(90% 80% at 100% 100%, #1d2fa8 0%, transparent 65%), #3352e0;
+  color: #fff;
+}
+.login-side > * {
+  width: min(440px, 100%);
+}
+.login-side h2 {
+  font-size: clamp(26px, 2.5vw, 36px);
+  font-weight: 700;
+  line-height: 1.35;
+  letter-spacing: -0.02em;
+}
+.login-sample {
+  display: grid;
+  gap: 14px;
+  padding: 22px;
+  border-radius: 16px;
+  background: var(--bg);
+  color: var(--ink);
+  box-shadow: 0 32px 64px -16px rgb(8 14 60 / 0.5);
+}
+.login-sample h3,
+.login-sample p {
+  margin: 0;
+}
+.login-sample-title {
+  font-size: 16px;
+  font-weight: 600;
+}
+.login-sample .sev-tag {
+  justify-self: start;
+}
+.login-card {
+  place-self: center;
+  display: grid;
+  gap: 18px;
+  width: min(340px, 100%);
+}
+.login-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.login-card h1 {
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.login-card input {
+  height: 44px;
+  padding: 0 14px;
+}
+.login-error {
+  margin: 0;
+  color: var(--danger);
+  font-size: 13px;
+}
+.login-submit {
+  justify-content: center;
+  height: 44px;
+  margin-top: 4px;
+  font-size: 14.5px;
+}
+.login-sso[aria-disabled] {
+  pointer-events: none;
+  opacity: 0.7;
+}
+.login-or {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--ink-3);
+  font-size: 12px;
+}
+.login-or::before,
+.login-or::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+@media (max-width: 900px) {
+  .login-page {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 24px 16px;
+  }
+  .login-side {
+    display: none;
+  }
+}
+.login-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.login-pair > div {
+  padding: 14px 16px;
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+}
+.login-pair .want {
+  background: var(--ok-soft);
+}
+.login-pair .got {
+  background: var(--danger-soft);
+}
+.login-pair h3 {
+  margin: 0 0 4px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.login-pair .want h3 {
+  color: var(--ok);
+}
+.login-pair .got h3 {
+  color: var(--danger);
+}

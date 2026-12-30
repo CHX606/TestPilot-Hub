@@ -1,0 +1,770 @@
+{
+  "benchmark": "phase1b_rerank_pool_tradeoff",
+  "measured_at": "2026-12-06T06:06:36.781570+00:00",
+  "corpus": {
+    "prd_chunks": 18,
+    "openapi_chunks": 16,
+    "defect_chunks": 16,
+    "total_chunks": 50
+  },
+  "dataset_size": 88,
+  "reranker": "BAAI/bge-reranker-v2-m3 ONNX INT8（CPU）",
+  "variants": [
+    {
+      "variant": "baseline_no_rewrite_pool8",
+      "config": {
+        "enable_rewrite": false,
+        "max_per_section": null,
+        "coarse_per_query": 8,
+        "rerank_Pool_size": 8,
+        "top_k": 5
+      },
+      "hit_at_1": 0.6818,
+      "hit_at_3": 0.9432,
+      "hit_at_5": 0.9659,
+      "mrr_at_5": 0.81,
+      "latency_mean_ms": 2531.2,
+      "latency_p50_ms": 2423.4,
+      "latency_p95_ms": 3591.03,
+      "stage_mean_ms": {
+        "rewrite": 0.0,
+        "recall": 44.58,
+        "fuse_dedup": 0.01,
+        "rerank": 2486.47
+      }
+    },
+    {
+      "variant": "upgraded_pool12",
+      "config": {
+        "enable_rewrite": true,
+        "max_per_section": 2,
+        "coarse_per_query": 18,
+        "rerank_Pool_size": 12,
+        "top_k": 5
+      },
+      "hit_at_1": 0.75,
+      "hit_at_3": 0.9432,
+      "hit_at_5": 0.9773,
+      "mrr_at_5": 0.8508,
+      "latency_mean_ms": 4184.91,
+      "latency_p50_ms": 4339.17,
+      "latency_p95_ms": 5347.86,
+      "stage_mean_ms": {
+        "rewrite": 0.05,
+        "embed": 21.57,
+        "recall": 49.85,
+        "fuse_dedup": 0.02,
+        "rerank": 4134.61
+      }
+    },
+    {
+      "variant": "upgraded_pool8",
+      "config": {
+        "enable_rewrite": true,
+        "max_per_section": 2,
+        "coarse_per_query": 18,
+        "rerank_Pool_size": 8,
+        "top_k": 5
+      },
+      "hit_at_1": 0.7273,
+      "hit_at_3": 0.9205,
+      "hit_at_5": 0.9659,
+      "mrr_at_5": 0.829,
+      "latency_mean_ms": 3371.73,
+      "latency_p50_ms": 3453.31,
+      "latency_p95_ms": 4403.0,
+      "stage_mean_ms": {
+        "rewrite": 0.05,
+        "embed": 22.46,
+        "recall": 48.8,
+        "fuse_dedup": 0.02,
+        "rerank": 3322.47
+      }
+    },
+    {
+      "variant": "upgraded_pool6",
+      "config": {
+        "enable_rewrite": true,
+        "max_per_section": 2,
+        "coarse_per_query": 18,
+        "rerank_Pool_size": 6,
+        "top_k": 5
+      },
+      "hit_at_1": 0.7386,
+      "hit_at_3": 0.9205,
+      "hit_at_5": 0.9545,
+      "mrr_at_5": 0.8275,
+      "latency_mean_ms": 2307.24,
+      "latency_p50_ms": 2326.7,
+      "latency_p95_ms": 3208.91,
+      "stage_mean_ms": {
+        "rewrite": 0.06,
+        "embed": 22.64,
+        "recall": 47.53,
+        "fuse_dedup": 0.01,
+        "rerank": 2259.24
+      }
+    },
+    {
+      "variant": "upgraded_pool4",
+      "config": {
+        "enable_rewrite": true,
+        "max_per_section": 2,
+        "coarse_per_query": 18,
+        "rerank_Pool_size": 4,
+        "top_k": 5
+      },
+      "hit_at_1": 0.7159,
+      "hit_at_3": 0.8864,
+      "hit_at_5": 0.8864,
+      "mrr_at_5": 0.7898,
+      "latency_mean_ms": 1414.14,
+      "latency_p50_ms": 1423.52,
+      "latency_p95_ms": 2146.57,
+      "stage_mean_ms": {
+        "rewrite": 0.06,
+        "embed": 22.92,
+        "recall": 50.61,
+        "fuse_dedup": 0.01,
+        "rerank": 1363.04
+      }
+    }
+  ],
+  "full": [
+    {
+      "variant": "baseline_no_rewrite_pool8",
+      "config": {
+        "enable_rewrite": false,
+        "max_per_section": null,
+        "coarse_per_query": 8,
+        "rerank_Pool_size": 8,
+        "top_k": 5
+      },
+      "total_queries": 88,
+      "hit_at_1_count": 60,
+      "hit_at_3_count": 83,
+      "hit_at_5_count": 85,
+      "hit_at_1": 0.6818,
+      "hit_at_3": 0.9432,
+      "hit_at_5": 0.9659,
+      "mrr_at_5": 0.81,
+      "latency_mean_ms": 2531.2,
+      "latency_p50_ms": 2423.4,
+      "latency_p95_ms": 3591.03,
+      "stage_mean_ms": {
+        "rewrite": 0.0,
+        "recall": 44.58,
+        "fuse_dedup": 0.01,
+        "rerank": 2486.47
+      },
+      "section_dedup_dropped_total": 0,
+      "by_category": {
+        "colloquial_idor_auth": {
+          "total": 18,
+          "hit5": 15,
+          "hit_at_5": 0.8333
+        },
+        "colloquial_concurrency": {
+          "total": 16,
+          "hit5": 16,
+          "hit_at_5": 1.0
+        },
+        "boundary_security": {
+          "total": 16,
+          "hit5": 16,
+          "hit_at_5": 1.0
+        },
+        "state_lifecycle": {
+          "total": 14,
+          "hit5": 14,
+          "hit_at_5": 1.0
+        },
+        "ui_self_healing": {
+          "total": 12,
+          "hit5": 12,
+          "hit_at_5": 1.0
+        },
+        "env_isolation_ops": {
+          "total": 12,
+          "hit5": 12,
+          "hit_at_5": 1.0
+        }
+      },
+      "missed_queries": [
+        {
+          "id": "Q-005",
+          "category": "colloquial_idor_auth",
+          "query": "只读访客直接调接口往系统里传表格数据，预期拦截错误码是什么？",
+          "expected": [
+            "api:openapi-workspace-v1:post_api_v1_sheets_import:0"
+          ],
+          "top5_returned": [
+            "bug:defects-history:bug-105:0",
+            "prd:prd-workspace:1-1:2",
+            "api:openapi-workspace-v1:post_api_v1_documents:0",
+            "bug:defects-history:bug-112:0",
+            "bug:defects-history:bug-104:0"
+          ]
+        },
+        {
+          "id": "Q-012",
+          "category": "colloquial_idor_auth",
+          "query": "别人建的机密文档会不会出现在普通成员的列表查询结果里？",
+          "expected": [
+            "api:openapi-workspace-v1:get_api_v1_documents:0"
+          ],
+          "top5_returned": [
+            "prd:prd-workspace:1-1:2",
+            "bug:defects-history:bug-101:0",
+            "bug:defects-history:bug-109:0",
+            "prd:prd-workspace:1-2:2",
+            "bug:defects-history:bug-112:0"
+          ]
+        },
+        {
+          "id": "Q-016",
+          "category": "colloquial_idor_auth",
+          "query": "管理员跨主体查阅机密文档时，PRD 对合规留痕有什么硬性要求？",
+          "expected": [
+            "prd:prd-workspace:1-1:1"
+          ],
+          "top5_returned": [
+            "prd:prd-workspace:1-1:2",
+            "prd:prd-workspace:1-1:0",
+            "bug:defects-history:bug-108:0",
+            "bug:defects-history:bug-109:0",
+            "bug:defects-history:bug-101:0"
+          ]
+        }
+      ]
+    },
+    {
+      "variant": "upgraded_pool12",
+      "config": {
+        "enable_rewrite": true,
+        "max_per_section": 2,
+        "coarse_per_query": 18,
+        "rerank_Pool_size": 12,
+        "top_k": 5
+      },
+      "total_queries": 88,
+      "hit_at_1_count": 66,
+      "hit_at_3_count": 83,
+      "hit_at_5_count": 86,
+      "hit_at_1": 0.75,
+      "hit_at_3": 0.9432,
+      "hit_at_5": 0.9773,
+      "mrr_at_5": 0.8508,
+      "latency_mean_ms": 4184.91,
+      "latency_p50_ms": 4339.17,
+      "latency_p95_ms": 5347.86,
+      "stage_mean_ms": {
+        "rewrite": 0.05,
+        "embed": 21.57,
+        "recall": 49.85,
+        "fuse_dedup": 0.02,
+        "rerank": 4134.61
+      },
+      "section_dedup_dropped_total": 47,
+      "by_category": {
+        "colloquial_idor_auth": {
+          "total": 18,
+          "hit5": 16,
+          "hit_at_5": 0.8889
+        },
+        "colloquial_concurrency": {
+          "total": 16,
+          "hit5": 16,
+          "hit_at_5": 1.0
+        },
+        "boundary_security": {
+          "total": 16,
+          "hit5": 16,
+          "hit_at_5": 1.0
+        },
+        "state_lifecycle": {
+          "total": 14,
+          "hit5": 14,
+          "hit_at_5": 1.0
+        },
+        "ui_self_healing": {
+          "total": 12,
+          "hit5": 12,
+          "hit_at_5": 1.0
+        },
+        "env_isolation_ops": {
+          "total": 12,
+          "hit5": 12,
+          "hit_at_5": 1.0
+        }
+      },
+      "missed_queries": [
+        {
+          "id": "Q-005",
+          "category": "colloquial_idor_auth",
+          "query": "只读访客直接调接口往系统里传表格数据，预期拦截错误码是什么？",
+          "expected": [
+            "api:openapi-workspace-v1:post_api_v1_sheets_import:0"
+          ],
+          "top5_returned": [
+            "bug:defects-history:bug-105:0",
+            "api:openapi-workspace-v1:post_api_v1_documents:0",
+            "prd:prd-workspace:1-1:2",
+            "api:openapi-workspace-v1:put_api_v1_admin_system_flags:0",
+            "bug:defects-history:bug-111:0"
+          ]
+        },
+        {
+          "id": "Q-016",
+          "category": "colloquial_idor_auth",
+          "query": "管理员跨主体查阅机密文档时，PRD 对合规留痕有什么硬性要求？",
+          "expected": [
+            "prd:prd-workspace:1-1:1"
+          ],
+          "top5_returned": [
+            "prd:prd-workspace:1-1:2",
+            "prd:prd-workspace:1-1:0",
+            "bug:defects-history:bug-108:0",
+            "bug:defects-history:bug-101:0",
+            "prd:prd-workspace:3-2:0"
+          ]
+        }
+      ]
+    },
+    {
+      "variant": "upgraded_pool8",
+      "config": {
+        "enable_rewrite": true,
+        "max_per_section": 2,
+        "coarse_per_query": 18,
+        "rerank_Pool_size": 8,
+        "top_k": 5
+      },
+      "total_queries": 88,
+      "hit_at_1_count": 64,
+      "hit_at_3_count": 81,
+      "hit_at_5_count": 85,
+      "hit_at_1": 0.7273,
+      "hit_at_3": 0.9205,
+      "hit_at_5": 0.9659,
+      "mrr_at_5": 0.829,
+      "latency_mean_ms": 3371.73,
+      "latency_p50_ms": 3453.31,
+      "latency_p95_ms": 4403.0,
+      "stage_mean_ms": {
+        "rewrite": 0.05,
+        "embed": 22.46,
+        "recall": 48.8,
+        "fuse_dedup": 0.02,
+        "rerank": 3322.47
+      },
+      "section_dedup_dropped_total": 16,
+      "by_category": {
+        "colloquial_idor_auth": {
+          "total": 18,
+          "hit5": 15,
+          "hit_at_5": 0.8333
+        },
+        "colloquial_concurrency": {
+          "total": 16,
+          "hit5": 16,
+          "hit_at_5": 1.0
+        },
+        "boundary_security": {
+          "total": 16,
+          "hit5": 16,
+          "hit_at_5": 1.0
+        },
+        "state_lifecycle": {
+          "total": 14,
+          "hit5": 14,
+          "hit_at_5": 1.0
+        },
+        "ui_self_healing": {
+          "total": 12,
+          "hit5": 12,
+          "hit_at_5": 1.0
+        },
+        "env_isolation_ops": {
+          "total": 12,
+          "hit5": 12,
+          "hit_at_5": 1.0
+        }
+      },
+      "missed_queries": [
+        {
+          "id": "Q-005",
+          "category": "colloquial_idor_auth",
+          "query": "只读访客直接调接口往系统里传表格数据，预期拦截错误码是什么？",
+          "expected": [
+            "api:openapi-workspace-v1:post_api_v1_sheets_import:0"
+          ],
+          "top5_returned": [
+            "bug:defects-history:bug-105:0",
+            "api:openapi-workspace-v1:post_api_v1_documents:0",
+            "prd:prd-workspace:1-1:2",
+            "api:openapi-workspace-v1:put_api_v1_admin_system_flags:0",
+            "bug:defects-history:bug-111:0"
+          ]
+        },
+        {
+          "id": "Q-016",
+          "category": "colloquial_idor_auth",
+          "query": "管理员跨主体查阅机密文档时，PRD 对合规留痕有什么硬性要求？",
+          "expected": [
+            "prd:prd-workspace:1-1:1"
+          ],
+          "top5_returned": [
+            "prd:prd-workspace:1-1:2",
+            "bug:defects-history:bug-108:0",
+            "prd:prd-workspace:1-1:0",
+            "bug:defects-history:bug-101:0",
+            "prd:prd-workspace:3-2:0"
+          ]
+        },
+        {
+          "id": "Q-017",
+          "category": "colloquial_idor_auth",
+          "query": "四类内置测试角色分别叫什么名字、只读外部人员的英文角色名是什么？",
+          "expected": [
+            "prd:prd-workspace:1-1:0"
+          ],
+          "top5_returned": [
+            "api:openapi-workspace-v1:put_api_v1_admin_system_flags:0",
+            "bug:defects-history:bug-105:0",
+            "api:openapi-workspace-v1:get_api_v1_auth_me:0",
+            "prd:prd-workspace:1-1:1",
+            "bug:defects-history:bug-110:0"
+          ]
+        }
+      ]
+    },
+    {
+      "variant": "upgraded_pool6",
+      "config": {
+        "enable_rewrite": true,
+        "max_per_section": 2,
+        "coarse_per_query": 18,
+        "rerank_Pool_size": 6,
+        "top_k": 5
+      },
+      "total_queries": 88,
+      "hit_at_1_count": 65,
+      "hit_at_3_count": 81,
+      "hit_at_5_count": 84,
+      "hit_at_1": 0.7386,
+      "hit_at_3": 0.9205,
+      "hit_at_5": 0.9545,
+      "mrr_at_5": 0.8275,
+      "latency_mean_ms": 2307.24,
+      "latency_p50_ms": 2326.7,
+      "latency_p95_ms": 3208.91,
+      "stage_mean_ms": {
+        "rewrite": 0.06,
+        "embed": 22.64,
+        "recall": 47.53,
+        "fuse_dedup": 0.01,
+        "rerank": 2259.24
+      },
+      "section_dedup_dropped_total": 4,
+      "by_category": {
+        "colloquial_idor_auth": {
+          "total": 18,
+          "hit5": 15,
+          "hit_at_5": 0.8333
+        },
+        "colloquial_concurrency": {
+          "total": 16,
+          "hit5": 15,
+          "hit_at_5": 0.9375
+        },
+        "boundary_security": {
+          "total": 16,
+          "hit5": 16,
+          "hit_at_5": 1.0
+        },
+        "state_lifecycle": {
+          "total": 14,
+          "hit5": 14,
+          "hit_at_5": 1.0
+        },
+        "ui_self_healing": {
+          "total": 12,
+          "hit5": 12,
+          "hit_at_5": 1.0
+        },
+        "env_isolation_ops": {
+          "total": 12,
+          "hit5": 12,
+          "hit_at_5": 1.0
+        }
+      },
+      "missed_queries": [
+        {
+          "id": "Q-005",
+          "category": "colloquial_idor_auth",
+          "query": "只读访客直接调接口往系统里传表格数据，预期拦截错误码是什么？",
+          "expected": [
+            "api:openapi-workspace-v1:post_api_v1_sheets_import:0"
+          ],
+          "top5_returned": [
+            "bug:defects-history:bug-105:0",
+            "api:openapi-workspace-v1:post_api_v1_documents:0",
+            "prd:prd-workspace:1-1:2",
+            "api:openapi-workspace-v1:put_api_v1_admin_system_flags:0",
+            "bug:defects-history:bug-111:0"
+          ]
+        },
+        {
+          "id": "Q-016",
+          "category": "colloquial_idor_auth",
+          "query": "管理员跨主体查阅机密文档时，PRD 对合规留痕有什么硬性要求？",
+          "expected": [
+            "prd:prd-workspace:1-1:1"
+          ],
+          "top5_returned": [
+            "prd:prd-workspace:1-1:2",
+            "bug:defects-history:bug-108:0",
+            "bug:defects-history:bug-101:0",
+            "prd:prd-workspace:1-1:0",
+            "prd:prd-workspace:3-2:0"
+          ]
+        },
+        {
+          "id": "Q-017",
+          "category": "colloquial_idor_auth",
+          "query": "四类内置测试角色分别叫什么名字、只读外部人员的英文角色名是什么？",
+          "expected": [
+            "prd:prd-workspace:1-1:0"
+          ],
+          "top5_returned": [
+            "api:openapi-workspace-v1:put_api_v1_admin_system_flags:0",
+            "bug:defects-history:bug-105:0",
+            "api:openapi-workspace-v1:get_api_v1_auth_me:0",
+            "prd:prd-workspace:1-1:1",
+            "bug:defects-history:bug-110:0"
+          ]
+        },
+        {
+          "id": "Q-034",
+          "category": "colloquial_concurrency",
+          "query": "弱网重复提交对账单不重插明细行的核心回归断言点有哪些？",
+          "expected": [
+            "bug:defects-history:bug-102:0"
+          ],
+          "top5_returned": [
+            "prd:prd-workspace:2-1:1",
+            "bug:defects-history:bug-103:0",
+            "bug:defects-history:bug-113:0",
+            "bug:defects-history:bug-110:0",
+            "prd:prd-workspace:2-1:2"
+          ]
+        }
+      ]
+    },
+    {
+      "variant": "upgraded_pool4",
+      "config": {
+        "enable_rewrite": true,
+        "max_per_section": 2,
+        "coarse_per_query": 18,
+        "rerank_Pool_size": 4,
+        "top_k": 5
+      },
+      "total_queries": 88,
+      "hit_at_1_count": 63,
+      "hit_at_3_count": 78,
+      "hit_at_5_count": 78,
+      "hit_at_1": 0.7159,
+      "hit_at_3": 0.8864,
+      "hit_at_5": 0.8864,
+      "mrr_at_5": 0.7898,
+      "latency_mean_ms": 1414.14,
+      "latency_p50_ms": 1423.52,
+      "latency_p95_ms": 2146.57,
+      "stage_mean_ms": {
+        "rewrite": 0.06,
+        "embed": 22.92,
+        "recall": 50.61,
+        "fuse_dedup": 0.01,
+        "rerank": 1363.04
+      },
+      "section_dedup_dropped_total": 2,
+      "by_category": {
+        "colloquial_idor_auth": {
+          "total": 18,
+          "hit5": 13,
+          "hit_at_5": 0.7222
+        },
+        "colloquial_concurrency": {
+          "total": 16,
+          "hit5": 14,
+          "hit_at_5": 0.875
+        },
+        "boundary_security": {
+          "total": 16,
+          "hit5": 16,
+          "hit_at_5": 1.0
+        },
+        "state_lifecycle": {
+          "total": 14,
+          "hit5": 11,
+          "hit_at_5": 0.7857
+        },
+        "ui_self_healing": {
+          "total": 12,
+          "hit5": 12,
+          "hit_at_5": 1.0
+        },
+        "env_isolation_ops": {
+          "total": 12,
+          "hit5": 12,
+          "hit_at_5": 1.0
+        }
+      },
+      "missed_queries": [
+        {
+          "id": "Q-005",
+          "category": "colloquial_idor_auth",
+          "query": "只读访客直接调接口往系统里传表格数据，预期拦截错误码是什么？",
+          "expected": [
+            "api:openapi-workspace-v1:post_api_v1_sheets_import:0"
+          ],
+          "top5_returned": [
+            "bug:defects-history:bug-105:0",
+            "api:openapi-workspace-v1:post_api_v1_documents:0",
+            "api:openapi-workspace-v1:put_api_v1_admin_system_flags:0",
+            "bug:defects-history:bug-111:0"
+          ]
+        },
+        {
+          "id": "Q-009",
+          "category": "colloquial_idor_auth",
+          "query": "外部访客下载别人的报销表时，联系人手机号码怎么验证没泄露明文？",
+          "expected": [
+            "api:openapi-workspace-v1:get_api_v1_sheets_sheet_id_export:0",
+            "bug:defects-history:bug-112:0"
+          ],
+          "top5_returned": [
+            "bug:defects-history:bug-105:0",
+            "bug:defects-history:bug-101:0",
+            "bug:defects-history:bug-110:0",
+            "api:openapi-workspace-v1:get_api_v1_documents:0"
+          ]
+        },
+        {
+          "id": "Q-012",
+          "category": "colloquial_idor_auth",
+          "query": "别人建的机密文档会不会出现在普通成员的列表查询结果里？",
+          "expected": [
+            "api:openapi-workspace-v1:get_api_v1_documents:0"
+          ],
+          "top5_returned": [
+            "prd:prd-workspace:1-1:2",
+            "bug:defects-history:bug-101:0",
+            "bug:defects-history:bug-109:0",
+            "prd:prd-workspace:1-1:1"
+          ]
+        },
+        {
+          "id": "Q-016",
+          "category": "colloquial_idor_auth",
+          "query": "管理员跨主体查阅机密文档时，PRD 对合规留痕有什么硬性要求？",
+          "expected": [
+            "prd:prd-workspace:1-1:1"
+          ],
+          "top5_returned": [
+            "prd:prd-workspace:1-1:2",
+            "bug:defects-history:bug-108:0",
+            "bug:defects-history:bug-101:0",
+            "prd:prd-workspace:1-1:0"
+          ]
+        },
+        {
+          "id": "Q-017",
+          "category": "colloquial_idor_auth",
+          "query": "四类内置测试角色分别叫什么名字、只读外部人员的英文角色名是什么？",
+          "expected": [
+            "prd:prd-workspace:1-1:0"
+          ],
+          "top5_returned": [
+            "api:openapi-workspace-v1:put_api_v1_admin_system_flags:0",
+            "bug:defects-history:bug-105:0",
+            "api:openapi-workspace-v1:get_api_v1_auth_me:0",
+            "prd:prd-workspace:1-1:1"
+          ]
+        },
+        {
+          "id": "Q-029",
+          "category": "colloquial_concurrency",
+          "query": "多人跑 CI 回归同时抢同一个管理员测试号互踢下线、污染开关的历史故障怎么防？",
+          "expected": [
+            "bug:defects-history:bug-115:0"
+          ],
+          "top5_returned": [
+            "bug:defects-history:bug-111:0",
+            "bug:defects-history:bug-109:0",
+            "bug:defects-history:bug-110:0",
+            "bug:defects-history:bug-107:0"
+          ]
+        },
+        {
+          "id": "Q-034",
+          "category": "colloquial_concurrency",
+          "query": "弱网重复提交对账单不重插明细行的核心回归断言点有哪些？",
+          "expected": [
+            "bug:defects-history:bug-102:0"
+          ],
+          "top5_returned": [
+            "prd:prd-workspace:2-1:1",
+            "bug:defects-history:bug-103:0",
+            "bug:defects-history:bug-113:0",
+            "bug:defects-history:bug-110:0"
+          ]
+        },
+        {
+          "id": "Q-055",
+          "category": "state_lifecycle",
+          "query": "分享链接超过有效期或者访问次数用光之后再访问，PRD 规定返回什么状态码？",
+          "expected": [
+            "prd:prd-workspace:3-1:0"
+          ],
+          "top5_returned": [
+            "prd:prd-workspace:1-1:0",
+            "api:openapi-workspace-v1:post_api_v1_shares:0",
+            "api:openapi-workspace-v1:post_api_v1_documents_doc_id_comments:0",
+            "api:openapi-workspace-v1:get_api_v1_quotas:0"
+          ]
+        },
+        {
+          "id": "Q-058",
+          "category": "state_lifecycle",
+          "query": "文档从草稿、发布到归档的完整合法状态机路径是什么？",
+          "expected": [
+            "prd:prd-workspace:1-2:0"
+          ],
+          "top5_returned": [
+            "api:openapi-workspace-v1:post_api_v1_documents_doc_id_publish:0",
+            "bug:defects-history:bug-108:0",
+            "api:openapi-workspace-v1:post_api_v1_shares:0",
+            "api:openapi-workspace-v1:get_api_v1_documents_doc_id:0"
+          ]
+        },
+        {
+          "id": "Q-061",
+          "category": "state_lifecycle",
+          "query": "全局开启 maintenance_readonly 只读维护模式后，调新建文档接口返回什么错误码？",
+          "expected": [
+            "api:openapi-workspace-v1:post_api_v1_documents:0"
+          ],
+          "top5_returned": [
+            "api:openapi-workspace-v1:put_api_v1_admin_system_flags:0",
+            "prd:prd-workspace:1-1:2",
+            "bug:defects-history:bug-105:0",
+            "bug:defects-history:bug-111:0"
+          ]
+        }
+      ]
+    }
+  ]
+}
